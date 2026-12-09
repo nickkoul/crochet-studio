@@ -1,0 +1,3 @@
+[submodule "trials/mac-preview/CrochetPARADE"]
+	path = trials/mac-preview/CrochetPARADE
+	url = https://github.com/stassev/CrochetPARADE.git

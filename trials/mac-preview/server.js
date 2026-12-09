@@ -7,6 +7,10 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { Resvg } from "@resvg/resvg-js";
 import { z } from "zod";
 
+import { colors, compile } from "./pattern.js";
+import { orient, draw } from "./model.js";
+import { layout } from "./layout.js";
+
 const mimeType = "text/html;profile=mcp-app";
 
 const bundle = await build({
@@ -19,38 +23,34 @@ const bundle = await build({
 const widgetScript = bundle.outputFiles[0].text.replaceAll(/<\/script/gi, "<\\/script");
 
 function createTrial() {
-  const server = new McpServer({ name: "crochet-preview-trial", version: "1.0.0" });
-  for (const [index, variant] of ["original", "wider"].entries()) {
-    const rounds = index + 1;
-    const uri = `ui://crochet-trial/v2/${variant}.html`;
-    const label = `Revision ${rounds} · ${rounds} black ${rounds === 1 ? "round" : "rounds"}`;
-    const height = 9 * rounds;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" role="img" aria-label="${label}">
-      <defs><clipPath id="ball"><circle cx="80" cy="80" r="70"/></clipPath></defs>
-      <g clip-path="url(#ball)"><rect width="160" height="160" fill="#faf8f3"/>
-      <rect width="160" height="80" fill="#cd3235"/>
-      <rect y="${80-height/2}" width="160" height="${height}" fill="#202020"/></g>
-      <circle cx="80" cy="80" r="70" stroke="#222" fill="none"/>
-      <circle cx="80" cy="80" r="11" fill="white" stroke="#222" stroke-width="4"/></svg>`;
-    const image = new Resvg(svg, { fitTo: { mode: "width", value: 480 } }).render().asPng();
-    const text = `<!doctype html><meta charset="utf-8"><style>body{font:16px system-ui;text-align:center}svg{width:min(200px,85vw);height:auto;display:block;margin:auto}</style>
-      ${svg}<p>${label}</p><script type="module">${widgetScript}</script>`;
-    server.registerResource(variant, uri, { mimeType }, async () => ({
-      contents: [{ uri, mimeType, text }]
-    }));
-    server.registerTool(`preview_${variant}_ball`, {
-      description: index ? "Show the second sample when asked to widen the black band." : "Show the starting small Poké Ball sample.",
-      inputSchema: z.object({}).shape,
-      annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false },
-      _meta: { ui: { resourceUri: uri }, "openai/outputTemplate": uri }
-    }, async () => ({
-      content: [
-        { type: "image", mimeType: "image/png", data: image.toString("base64") },
-        { type: "text", text: label }
-      ],
-      structuredContent: { revision: rounds, blackRounds: rounds }
-    }));
-  }
+  const server = new McpServer({ name: "crochet-studio-ball", version: "1.0.0" });
+  const uri = "ui://crochet-studio/ball-pattern-v1.html";
+  const text = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+    :root{color-scheme:light dark}body{font:15px/1.5 system-ui;margin:12px}figure{margin:0;text-align:center}svg{max-width:100%;height:auto}label{display:block;text-align:center}#summary{font-weight:600}pre{font:inherit;white-space:pre-wrap}
+    </style><main hidden><figure></figure><label>Rotate <input type="range" min="-180" max="180" value="0"></label><p id="summary"></p><details><summary>Written pattern · US terms</summary><p id="setup"></p><pre id="rounds"></pre><p id="finish"></p></details></main><script type="module">${widgetScript}</script>`;
+  server.registerResource("ball-pattern", uri, { mimeType }, async () => ({ contents: [{ uri, mimeType, text }] }));
+  server.registerTool("render_ball_pattern", {
+    description: "Generate a crochet ball from the user's description. Supply the complete ordered rounds you designed. Start at 6, increase by 6 per round to 18 or 24, work several plain rounds, then decrease by 6 until 6 remain. For a Poké Ball use red on top, one black middle round, white below and a front button. For revisions reuse the previous rounds, changing only what was requested. Widen a band by recoloring adjacent rounds to preserve the shape. Retry any count error.",
+    inputSchema: { rounds: z.array(z.object({ color: z.enum(Object.keys(colors)), stitches: z.number().int().min(6).max(36) })).min(5).max(24), button: z.boolean().describe("Sew on the white and black front disk") },
+    annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false },
+    _meta: { ui: { resourceUri: uri }, "openai/outputTemplate": uri }
+  }, async ({ rounds, button }) => {
+    try {
+      const { instructions, program, setup, finish } = compile(rounds, button);
+      const points = orient(await layout(program), rounds);
+      const black = rounds.filter(r => r.color === "black").length;
+      const summary = `${rounds.length} rounds · ${rounds.reduce((n,r) => n+r.stitches,0)} body stitches · ${black} black ${black===1?"round":"rounds"}`;
+      const image = new Resvg(draw(points, 0, button), { fitTo: { mode: "width", value: 480 } }).render().asPng();
+      return {
+        structuredContent: { rounds, button, summary, instructions, setup, finish },
+        _meta: { points },
+        content: [{ type: "image", mimeType: "image/png", data: image.toString("base64") },
+          { type: "text", text: [summary, setup, ...instructions, finish].join("\n") }]
+      };
+    } catch (error) {
+      return { isError: true, content: [{ type: "text", text: error.message }] };
+    }
+  });
   return server;
 }
 
