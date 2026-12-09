@@ -1,3 +1,5 @@
+import { build } from "esbuild";
+import { fileURLToPath } from "node:url";
 import { createServer } from "node:http";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -7,11 +9,20 @@ import { z } from "zod";
 
 const mimeType = "text/html;profile=mcp-app";
 
+const bundle = await build({
+  entryPoints: [fileURLToPath(new URL("./widget.js", import.meta.url))],
+  bundle: true,
+  format: "esm",
+  minify: true,
+  write: false
+});
+const widgetScript = bundle.outputFiles[0].text.replaceAll(/<\/script/gi, "<\\/script");
+
 function createTrial() {
   const server = new McpServer({ name: "crochet-preview-trial", version: "1.0.0" });
   for (const [index, variant] of ["original", "wider"].entries()) {
     const rounds = index + 1;
-    const uri = `ui://crochet-trial/${variant}.html`;
+    const uri = `ui://crochet-trial/v2/${variant}.html`;
     const label = `Revision ${rounds} · ${rounds} black ${rounds === 1 ? "round" : "rounds"}`;
     const height = 9 * rounds;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" role="img" aria-label="${label}">
@@ -23,7 +34,7 @@ function createTrial() {
       <circle cx="80" cy="80" r="11" fill="white" stroke="#222" stroke-width="4"/></svg>`;
     const image = new Resvg(svg, { fitTo: { mode: "width", value: 480 } }).render().asPng();
     const text = `<!doctype html><meta charset="utf-8"><style>body{font:16px system-ui;text-align:center}svg{width:min(200px,85vw);height:auto;display:block;margin:auto}</style>
-      ${svg}<p>${label}</p>`;
+      ${svg}<p>${label}</p><script type="module">${widgetScript}</script>`;
     server.registerResource(variant, uri, { mimeType }, async () => ({
       contents: [{ uri, mimeType, text }]
     }));
