@@ -1,0 +1,331 @@
+{
+  "pattern": {
+    "title": "Psyduck \u00b7 Head and body",
+    "piece": "Head and body only",
+    "attribution": "Adapted from Mumumis, as credited in the supplied pattern.",
+    "materials": "Yellow plush yarn, black yarn for hair, a matching hook, stuffing, stitch marker and yarn needle. Choose a hook that makes a dense fabric.",
+    "yarns": [
+      {
+        "name": "Yellow",
+        "hex": "#ebbb48"
+      }
+    ],
+    "rounds": [
+      {
+        "groups": [
+          {
+            "times": 1,
+            "ops": [
+              {
+                "stitch": "sc",
+                "count": 6
+              }
+            ]
+          }
+        ],
+        "stitches": 6
+      },
+      {
+        "groups": [
+          {
+            "times": 1,
+            "ops": [
+              {
+                "stitch": "inc",
+                "count": 6
+              }
+            ]
+          }
+        ],
+        "stitches": 12
+      },
+      {
+        "groups": [
+          {
+            "times": 6,
+            "ops": [
+              {
+                "stitch": "sc",
+                "count": 1
+              },
+              {
+                "stitch": "inc",
+                "count": 1
+              }
+            ]
+          }
+        ],
+        "stitches": 18
+      },
+      {
+        "groups": [
+          {
+            "times": 6,
+            "ops": [
+              {
+                "stitch": "sc",
+                "count": 2
+              },
+              {
+                "stitch": "inc",
+                "count": 1
+              }
+            ]
+          }
+        ],
+        "stitches": 24
+      },
+      {
+        "groups": [
+          {
+            "times": 1,
+            "ops": [
+              {
+                "stitch": "sc",
+                "count": 24
+              }
+            ]
+          }
+        ],
+        "stitches": 24
+      },
+      {
+        "groups": [
+          {
+            "times": 1,
+            "ops": [
+              {
+                "stitch": "sc",
+                "count": 24
+              }
+            ]
+          }
+        ],
+        "stitches": 24
+      },
+      {
+        "groups": [
+          {
+            "times": 1,
+            "ops": [
+              {
+                "stitch": "sc",
+                "count": 24
+              }
+            ]
+          }
+        ],
+        "stitches": 24
+      },
+      {
+        "groups": [
+          {
+            "times": 1,
+            "ops": [
+              {
+                "stitch": "sc",
+                "count": 24
+              }
+            ]
+          }
+        ],
+        "stitches": 24,
+        "after": "Attach three black yarn strands to the center top of the head for hair."
+      },
+      {
+        "groups": [
+          {
+            "times": 1,
+            "ops": [
+              {
+                "stitch": "sc",
+                "count": 6
+              },
+              {
+                "stitch": "inc",
+                "count": 3
+              },
+              {
+                "stitch": "sc",
+                "count": 6
+              },
+              {
+                "stitch": "inc",
+                "count": 3
+              },
+              {
+                "stitch": "sc",
+                "count": 6
+              }
+            ]
+          }
+        ],
+        "stitches": 30
+      },
+      {
+        "groups": [
+          {
+            "times": 1,
+            "ops": [
+              {
+                "stitch": "sc",
+                "count": 30
+              }
+            ]
+          }
+        ],
+        "stitches": 30
+      },
+      {
+        "groups": [
+          {
+            "times": 1,
+            "ops": [
+              {
+                "stitch": "sc",
+                "count": 6
+              },
+              {
+                "stitch": "dec",
+                "count": 3
+              },
+              {
+                "stitch": "sc",
+                "count": 6
+              },
+              {
+                "stitch": "dec",
+                "count": 3
+              },
+              {
+                "stitch": "sc",
+                "count": 6
+              }
+            ]
+          }
+        ],
+        "stitches": 24
+      },
+      {
+        "groups": [
+          {
+            "times": 1,
+            "ops": [
+              {
+                "stitch": "dec",
+                "count": 12
+              }
+            ]
+          }
+        ],
+        "stitches": 12,
+        "after": "Stuff the head firmly."
+      },
+      {
+        "groups": [
+          {
+            "times": 1,
+            "ops": [
+              {
+                "stitch": "inc",
+                "count": 12
+              }
+            ]
+          }
+        ],
+        "stitches": 24,
+        "loop": "front"
+      },
+      {
+        "groups": [
+          {
+            "times": 1,
+            "ops": [
+              {
+                "stitch": "sc",
+                "count": 24
+              }
+            ]
+          }
+        ],
+        "stitches": 24
+      },
+      {
+        "groups": [
+          {
+            "times": 1,
+            "ops": [
+              {
+                "stitch": "sc",
+                "count": 24
+              }
+            ]
+          }
+        ],
+        "stitches": 24
+      },
+      {
+        "groups": [
+          {
+            "times": 1,
+            "ops": [
+              {
+                "stitch": "sc",
+                "count": 24
+              }
+            ]
+          }
+        ],
+        "stitches": 24
+      },
+      {
+        "groups": [
+          {
+            "times": 1,
+            "ops": [
+              {
+                "stitch": "sc",
+                "count": 24
+              }
+            ]
+          }
+        ],
+        "stitches": 24
+      },
+      {
+        "groups": [
+          {
+            "times": 8,
+            "ops": [
+              {
+                "stitch": "sc",
+                "count": 1
+              },
+              {
+                "stitch": "dec",
+                "count": 1
+              }
+            ]
+          }
+        ],
+        "stitches": 16,
+        "after": "Stuff the body firmly."
+      },
+      {
+        "groups": [
+          {
+            "times": 1,
+            "ops": [
+              {
+                "stitch": "dec",
+                "count": 8
+              }
+            ]
+          }
+        ],
+        "stitches": 8
+      }
+    ],
+    "finish": "Close the remaining opening using a yarn needle, fasten off and weave in ends."
+  }
+}

@@ -1,0 +1,3 @@
+[submodule "studio/CrochetPARADE"]
+	path = studio/CrochetPARADE
+	url = https://github.com/stassev/CrochetPARADE.git
