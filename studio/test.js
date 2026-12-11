@@ -21,3 +21,12 @@ test("a color change inside a round starts at its exact stitch",()=>{
   const r=compile(p);
   assert.deepEqual(r.stitchColors[8].slice(5,8),["#ebbb48","#0000ff","#0000ff"]);
 });
+
+import { draftPattern } from "./draft.js";
+test("rough parts expand into count-checked, ordered stitch patterns",()=>{
+  const spec={shape:"rounded",widest:18,plainRounds:2,yarn:"Cream",hex:"#eaceb6"};
+  const counts=shape=>compile(draftPattern("Part",{...spec,shape,plainRounds:shape==="disc"?0:2})).pattern.rounds.map(r=>r.stitches);
+  assert.deepEqual(counts("rounded"),[6,12,18,18,18,12,6]);
+  assert.deepEqual(counts("open"),[6,12,18,18,18]);
+  assert.deepEqual(counts("disc"),[6,12,18]);
+});

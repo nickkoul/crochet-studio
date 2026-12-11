@@ -1,4 +1,5 @@
 import {z} from "zod";
+import {draftPattern,roughPiece} from "./draft.js";
 import {patternSchema} from "./pattern.js";
 import {save,load,renderPiece,measure} from "./revisions.js";
 
@@ -12,12 +13,12 @@ const mark=z.strictObject({
   instruction:label.describe("How to crochet, embroider or apply this visible detail.")
 });
 export const designSchema=z.strictObject({
-  title:label, pieces:z.array(z.strictObject({key:label,source:z.union([z.uuid(),patternSchema])})).min(1).max(16),
+  title:label, draft:z.boolean().optional().describe("Provisional whole-plush revision."), pieces:z.array(z.strictObject({key:label,source:z.union([z.uuid(),z.strictObject({rough:roughPiece}),patternSchema])})).min(1).max(16),
   placements:z.array(z.strictObject({
     piece:label, name:label,center:xyz.describe("x right, y up, z forward. Coordinates in units of the first piece's half-width. Its center is the origin."),
-    rotation:xyz.describe("Euler degrees about X, then Y, then Z. Each piece starts with its magic ring at the top."),
+    rotation:xyz.default([0,0,0]).describe("Euler degrees about X, then Y, then Z. Each piece starts with its magic ring at the top."),
     drapeOn:z.string().max(180).optional().describe("For a flat sewn appliqué: follow the front surface of this earlier named placement."),
-    join:z.string().min(1).max(700).describe("Written attachment location and orientation, or identify the foundation piece."),
+    join:z.string().min(1).max(700).optional().describe("Written attachment location and orientation, or identify the foundation piece."),
     marks:z.array(mark).max(8).default([])
   })).min(1).max(32)
 });
@@ -66,13 +67,15 @@ function applique(points,m,layer){
 
 export async function assemble(input,gauge,parent) {
   const design=designSchema.parse(input);
+  if(design.pieces.some(p=>p.source?.rough)) design.draft=true;
+  if(!design.draft && design.placements.some(p=>!p.join))throw new Error("Supply attachment instructions or mark the assembly as a draft.");
   if(parent) await load(parent);
   const pieces=new Map(), points=[],lines=[],warnings=new Set(),materials=new Set(),yarns=new Map(),credits=new Set();
   for(const {key,source} of design.pieces){
     if(pieces.has(key))throw new Error("Duplicate piece key: "+key);
     const count=design.placements.filter(p=>p.piece===key).length;
     if(!count)throw new Error("Place each piece: "+key);
-    const r=typeof source==="string"?await load(source):await renderPiece(source,gauge);
+    const r=typeof source==="string"?await load(source):await renderPiece(source.rough?draftPattern(key,source.rough):source,gauge);
     if(r.design)throw new Error("Use a single piece as an assembly source.");
     pieces.set(key,r);materials.add(r.pattern.materials);
     if(r.pattern.attribution)credits.add(r.pattern.attribution);
@@ -105,8 +108,8 @@ export async function assemble(input,gauge,parent) {
     if(points.length+body.length+extra.length>60000)throw new Error("Assembly exceeds preview detail budget.");
     points.push(...body,...extra);
   }
-  const joins=design.placements.flatMap(p=>[p.name+" — "+p.join,...p.marks.map(m=>m.instruction)]);
+  const joins=design.placements.flatMap(p=>[p.name+" — "+(p.join??"Attachment provisional; see placement in preview."),...p.marks.map(m=>m.instruction)]);
   warnings.add("Assembly pose and surface details are placement guides. Pin the pieces before sewing.");
-  const pattern={title:design.title,piece:"Piece instructions",materials:[...materials].join("\n"),yarns:[...yarns.values()],attribution:[...credits].join("\n"),finish:joins.join("\n")};
+  const pattern={title:(design.draft?"Rough design · ":"")+design.title,piece:"Piece instructions",materials:[...materials].join("\n"),yarns:[...yarns.values()],attribution:[...credits].join("\n"),finish:joins.join("\n")};
   return save({design,pattern,lines,points,warnings:[...warnings],parent,gauge,estimates:measure(points,gauge)});
 }
