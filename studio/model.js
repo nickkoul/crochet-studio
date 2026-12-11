@@ -27,11 +27,12 @@ export function orient(graph, rounds, stitchColors) {
 export function draw(stitches, angle) {
   const yaw = angle*Math.PI/180;
   const points = stitches.map(p => ({ x:p.x*Math.cos(yaw)-p.z*Math.sin(yaw), y:p.y,
-    depth:p.x*Math.sin(yaw)+p.z*Math.cos(yaw), color:p.color })).sort((a,b) => a.depth-b.depth);
+    depth:p.x*Math.sin(yaw)+p.z*Math.cos(yaw), color:p.color,size:p.size??.72,detail:p.detail })).sort((a,b) => a.depth-b.depth);
   const radius = Math.max(...stitches.map(p => Math.hypot(p.x,p.z)));
   const scale = 96 / Math.max(radius,...points.map(p=>Math.abs(p.y)),1);
   const shapes = points.map(p => {
-    const x=130+p.x*scale, y=115-p.y*scale, width=scale*0.72;
+    const x=130+p.x*scale, y=115-p.y*scale, width=scale*p.size;
+    if(p.detail)return `<circle cx="${x}" cy="${y}" r="${width}" fill="${p.color}"/>`;
     const shade=(0.08+0.18*(1-p.depth/radius)).toFixed(2);
     return `<g transform="translate(${x} ${y})"><ellipse rx="${width}" ry="${width*0.9}" fill="${p.color}" stroke="#333" stroke-opacity=".28" stroke-width=".8"/><ellipse rx="${width}" ry="${width*0.9}" opacity="${shade}"/><path d="M${-width*.65},${-width*.3} Q0,${width*.62} ${width*.56},${-width*.45}" fill="none" stroke="white" stroke-opacity=".28" stroke-width="1.5"/></g>`;
   });

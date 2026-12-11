@@ -12,18 +12,25 @@ export async function load(id) {
   if(!/^[a-f0-9-]{36}$/.test(id)) throw new Error("Invalid revision ID.");
   return JSON.parse(await readFile(join(store,id,"revision.json"),"utf8"));
 }
-export async function preview(pattern,gauge,parent) {
-  if(parent) await load(parent);
+export async function renderPiece(pattern,gauge) {
   if(gauge) gaugeSchema.parse(gauge);
   const compiled=compile(pattern);
   const points=orient(await layout(compiled.program),compiled.pattern.rounds,compiled.stitchColors);
   if(points.some(p=>![p.x,p.y,p.z].every(Number.isFinite)||!/^#[a-f0-9]{6}$/i.test(p.color))) throw new Error("Renderer returned invalid stitch positions or colors.");
-  const revision=randomUUID();
-  const estimates=gauge?Object.fromEntries(["x","y","z"].map((axis,i)=>{
+  return {pattern:compiled.pattern,lines:compiled.lines,warnings:compiled.warnings,points,gauge,estimates:measure(points,gauge)};
+}
+export async function preview(pattern,gauge,parent) {
+  if(parent) await load(parent);
+  return save({...await renderPiece(pattern,gauge),parent});
+}
+export function measure(points,gauge){
+  return gauge?Object.fromEntries(["x","y","z"].map((axis,i)=>{
     const coords=points.map(p=>p[axis]);
     return [["width","height","depth"][i],Math.round((Math.max(...coords)-Math.min(...coords)+1)*4/(i===1?gauge.roundsPer4in:gauge.stitchesPer4in)*10)/10];
   })):null;
-  const record={revision,parent,pattern:compiled.pattern,lines:compiled.lines,warnings:compiled.warnings,points,gauge,estimates};
+}
+export async function save(data){
+  const revision=randomUUID(), record={...data,revision};
   await mkdir(store,{recursive:true});
   const tmp=await mkdtemp(join(store,".saving-"));
   try{
