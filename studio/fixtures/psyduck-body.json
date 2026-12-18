@@ -3,11 +3,11 @@
     "title": "Psyduck \u00b7 Head and body",
     "piece": "Head and body only",
     "attribution": "Adapted from Mumumis, as credited in the supplied pattern.",
-    "materials": "Yellow plush yarn, black yarn for hair, a matching hook, stuffing, stitch marker and yarn needle. Choose a hook that makes a dense fabric.",
+    "materials": "Black strands for hair, stuffing, stitch marker and yarn needle.",
     "yarns": [
       {
         "name": "Yellow",
-        "hex": "#ebbb48"
+        "hex": "#ffde56"
       }
     ],
     "rounds": [

@@ -12,6 +12,7 @@ import {
 } from "./library.js";
 import { jobs, activeJobs } from "./activity.js";
 import { exportPdf, load, store } from "./revisions.js";
+import { palette, yarn } from "./yarn.js";
 
 await mkdir(jobs, { recursive: true });
 const list = createLibrary();
@@ -74,7 +75,7 @@ const server = createServer(async (req, res) => {
     if (req.method === "GET" && path === "library") {
       await refresh();
       const selected = await selectedRevision();
-      return send(200, { items: JSON.parse(snapshot), selected: selected?.revision, focus: selected?.focus });
+      return send(200, { items: JSON.parse(snapshot), selected: selected?.revision, focus: selected?.focus,yarn,palette });
     }
     if (req.method === "GET" && path === "events") {
       res.writeHead(200, { "Content-Type": "text/event-stream", Connection: "keep-alive" });

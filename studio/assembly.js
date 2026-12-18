@@ -1,20 +1,32 @@
 import {z} from "zod";
 import {draftPattern,roughPiece} from "./draft.js";
-import {patternSchema} from "./pattern.js";
+import {patternSchema,gaugeSchema} from "./pattern.js";
 import {save,load,renderPiece,measure} from "./revisions.js";
+import {colorFor,yarnSettings} from "./yarn.js";
 
 // The desktop MCP client drops an entire tool if a tuple emits an array
 // of schemas in "items". Homogeneous fixed-length arrays keep the same wire format.
 const number=z.number().finite(), xyz=z.array(number).length(3);
 const label=z.string().trim().min(1).max(180);
 const mark=z.strictObject({
-  shape:z.enum(["oval","spiral","line"]),color:z.string().regex(/^#[0-9a-f]{6}$/i),
+  shape:z.enum(["oval","spiral","line"]),color:z.string().regex(/^#[0-9a-f]{6}$/i).describe("Felt or floss detail. For yarn embroidery use a Parfait Plush catalog swatch."),
   center:z.array(number.min(-1).max(1)).length(2),
   size:z.array(number.min(.02).max(2)).length(2).describe("Width and height in fractions of the placed piece's front-view width and height."),
   angle:number.default(0),turns:number.min(.5).max(6).default(2.5),
   instruction:label.describe("How to crochet, embroider or apply this visible detail.")
 });
 export const designSchema=z.strictObject({
+  guide:z.strictObject({
+    summary:z.string().min(1).max(260).describe("One short construction overview for the cover."),
+    skill:z.enum(["Beginner","Easy","Intermediate","Advanced"]),
+    targetGauge:gaugeSchema.omit({measured:true}).optional().describe("Optional design target for a requested size, never the user's measured gauge. Omit unless a target is known."),
+    templates:z.array(z.strictObject({
+      name:label,shape:z.enum(["oval","leaf","triangle","shield","rectangle"]),
+      color:z.string().regex(/^#[0-9a-f]{6}$/i),count:z.int().min(1).max(64),
+      stitches:number.positive().max(96),rounds:number.positive().max(96),
+      mirror:z.boolean().optional(),chevrons:z.int().min(1).max(6).optional()
+    })).max(16).optional().describe("Felt cutouts measured across the actual piece in stitches and rounds. Only include known dimensions.")
+  }).optional(),
   title:label, draft:z.boolean().optional().describe("Provisional whole-plush revision."), pieces:z.array(z.strictObject({key:label,source:z.union([z.uuid(),z.strictObject({rough:roughPiece}),patternSchema])})).min(1).max(16),
   placements:z.array(z.strictObject({
     piece:label, name:label,center:xyz.describe("x right, y up, z forward. Coordinates in units of the first piece's half-width. Its center is the origin."),
@@ -69,6 +81,12 @@ function applique(points,m,layer){
 
 export async function assemble(input,gauge,parent,progress) {
   const design=designSchema.parse(input);
+  if(gauge)gaugeSchema.parse(gauge);
+  const settings=yarnSettings(gauge);
+  if(!gauge && design.guide?.targetGauge){
+    settings.gauge=design.guide.targetGauge;
+    settings.yarn.gaugeSource="target";
+  }
   if(design.pieces.some(p=>p.source?.rough)) design.draft=true;
   if(!design.draft && design.placements.some(p=>!p.join))throw new Error("Supply attachment instructions or mark the assembly as a draft.");
   if(parent) await load(parent);
@@ -80,6 +98,11 @@ export async function assemble(input,gauge,parent,progress) {
     if(!count)throw new Error("Place each piece: "+key);
     const r=typeof source==="string"?await load(source):await renderPiece(source.rough?draftPattern(key,source.rough):source,gauge);
     if(r.design)throw new Error("Use a single piece as an assembly source.");
+    if(!r.yarn)throw new Error("This older piece has no Parfait Plush profile. Supply its rounds inline with Parfait Plush shades and remove the old gauge.");
+    if(typeof source!=="string"){
+      if(source.rough)source.rough.hex=colorFor(source.rough.yarn).hex;
+      else source.yarns=r.pattern.yarns;
+    }
     pieces.set(key,r);materials.add(r.pattern.materials);
     if(r.pattern.attribution)credits.add(r.pattern.attribution);
     for(const y of r.pattern.yarns)yarns.set(y.name,y);
@@ -115,5 +138,5 @@ export async function assemble(input,gauge,parent,progress) {
   const joins=design.placements.flatMap(p=>[p.name+" — "+(p.join??"Attachment provisional; see placement in preview."),...p.marks.map(m=>m.instruction)]);
   warnings.add("Assembly pose and surface details are placement guides. Pin the pieces before sewing.");
   const pattern={title:(design.draft?"Rough design · ":"")+design.title,piece:"Piece instructions",materials:[...materials].join("\n"),yarns:[...yarns.values()],attribution:[...credits].join("\n"),finish:joins.join("\n")};
-  return save({design,pattern,lines,points,warnings:[...warnings],parent,gauge,estimates:measure(points,gauge)});
+  return save({design,pattern,lines,points,warnings:[...warnings],parent,...settings,estimates:measure(points,settings.gauge)});
 }

@@ -15,6 +15,8 @@ type Entry = {
 };
 type Stitch = { x: number; y: number; z: number; color: string; size?: number; detail?: boolean };
 type Revision = {
+  yarn?: { gaugeSource: string };
+  gauge?: { stitchesPer4in: number; roundsPer4in: number };
   ranges: { name: string; start: number; end: number; lines: string[] }[];
   revision: string;
   points: Stitch[];
@@ -220,6 +222,46 @@ const post = { method: "POST", headers: { "X-Studio": "1" } };
       </footer>
     </aside>
     <main>
+      @if (yarn(); as kit) {
+        <dialog #yarnDialog class="yarnDialog" aria-label="Yarn and colors">
+          <div class="historyTitle">
+            <h2>{{ kit.name }}</h2>
+            <button aria-label="Close yarn details" (click)="yarnDialog.close()">×</button>
+          </div>
+          <p>
+            <strong>{{ kit.hookMm }} mm hook</strong> · {{ kit.weight }} · {{ kit.fiber }}<br />{{
+              kit.skein
+            }}
+            per skein
+          </p>
+          <p>
+            The label gauge uses a {{ kit.labelHookMm }} mm hook. For a closer size estimate, give ChatGPT the
+            stitches and rows in 4 inches of your own 5.5 mm swatch.
+          </p>
+          <h3>{{ palette().length }} solid shades</h3>
+          <p class="muted">
+            Screen colors are approximate. Match the shade number when buying. Store stock varies.
+          </p>
+          <div class="palette">
+            @for (y of palette(); track y.sku) {
+              <div>
+                <i [style.background]="y.hex"></i
+                ><span
+                  ><b>{{ y.name }}</b
+                  ><small>{{ y.sku }}</small></span
+                >
+              </div>
+            }
+          </div>
+        </dialog>
+        <button class="kit" (click)="yarnDialog.showModal()">
+          <strong>{{ kit.name }} · {{ kit.hookMm }} mm hook</strong>
+          @if (detail() && !detail()?.yarn) {
+            <span>New designs only · viewing an earlier yarn setup</span>
+          }
+          <span>View {{ palette().length }} colors ›</span>
+        </button>
+      }
       @if (online() && jobs().length) {
         <div class="progress" role="status" [class.failure]="jobs()[0].failed">
           @if (!jobs()[0].failed) {
@@ -431,10 +473,30 @@ const post = { method: "POST", headers: { "X-Studio": "1" } };
           <button (click)="patternOpen.set(false)" aria-label="Close pattern">×</button>
         </div>
         <h3>{{ r.pattern.title }}</h3>
+        @if (r.yarn) {
+          <p>
+            <strong>{{ yarn()?.name }} · {{ yarn()?.hookMm }} mm hook</strong>
+          </p>
+          <p class="muted">
+            {{
+              r.yarn.gaugeSource === "label"
+                ? "Size uses Premier’s 9 mm label gauge as a reference. Measure a 5.5 mm swatch for a closer estimate."
+                : (r.yarn.gaugeSource === "target" ? "Unmeasured target per 4 in · " : "Swatch per 4 in · ") +
+                  r.gauge?.stitchesPer4in +
+                  " sc × " +
+                  r.gauge?.roundsPer4in +
+                  " rows"
+            }}
+          </p>
+        } @else {
+          <p class="muted">This version keeps its original yarn and gauge.</p>
+        }
         <p>{{ r.pattern.attribution }}</p>
         <p>{{ r.pattern.materials }}</p>
         @for (y of r.pattern.yarns; track y.name) {
-          <span class="swatch"><i [style.background]="y.hex"></i>{{ y.name }}</span>
+          <span class="swatch"
+            ><i [style.background]="y.hex"></i>{{ y.name }} {{ r.yarn ? sku(y.name) : "" }}</span
+          >
         }
         <h3>{{ focus() || r.pattern.piece }}</h3>
         @for (line of pieceLines(r); track $index) {
@@ -450,6 +512,18 @@ const post = { method: "POST", headers: { "X-Studio": "1" } };
   </div>`,
 })
 class Studio {
+  yarn = signal<{
+    name: string;
+    hookMm: number;
+    labelHookMm: number;
+    fiber: string;
+    weight: string;
+    skein: string;
+  } | null>(null);
+  palette = signal<{ name: string; hex: string; sku: string }[]>([]);
+  sku(name: string) {
+    return this.palette().find((y) => y.name === name)?.sku;
+  }
   connect = (window as any).webkit?.messageHandlers?.connect;
   focus = signal("");
   items = signal<Entry[]>([]);
@@ -481,7 +555,9 @@ class Studio {
     window.addEventListener("resize", () => this.narrow.set(innerWidth <= 1180));
     try {
       const response = await fetch("library");
-      const { items, selected, focus } = await response.json();
+      const { items, selected, focus, yarn, palette } = await response.json();
+      this.yarn.set(yarn);
+      this.palette.set(palette);
       this.items.set(items);
       const initial =
         items.find((v: Entry) => v.id === selected) ??
@@ -610,7 +686,7 @@ class Studio {
       " in Crochet Studio. Call get_selection with revision_id " +
       v.id +
       (this.focus() ? " and placement " + JSON.stringify(this.focus()) : "") +
-      ". Use this exact revision as parent_revision when saving changes with " +
+      ". Use only Premier Parfait Plush (2186) in its actual solid shades with a 5.5 mm hook. Adapt any older yarn or hook choices and omit gauge unless measured with this setup. Use export_pattern for the official booklet. Use this exact revision as parent_revision when saving changes with " +
       (v.kind === "Assembly" ? "preview_assembly" : "preview_pattern") +
       ". My changes: "
     );
@@ -650,7 +726,10 @@ class Studio {
   }
   dimensions() {
     const e = this.detail()?.estimates;
-    return e ? "Approx. " + [e.width, e.height, e.depth].join(" × ") + " in" : "Drag to rotate";
+    const source = this.detail()?.yarn?.gaugeSource;
+    const prefix =
+      source === "label" ? "9 mm reference · " : source === "target" ? "At target gauge · " : "Approx. ";
+    return e ? prefix + [e.width, e.height, e.depth].join(" × ") + " in" : "Drag to rotate";
   }
   reset() {
     this.angle.set(0);

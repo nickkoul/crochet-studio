@@ -11,6 +11,14 @@ Design a plush in ChatGPT and keep Crochet Studio open beside it. The Mac app sh
 5. Drag to rotate, use **−** or **+** to zoom and click the percentage to reset the view. Choose **Compare** and click an older thumbnail to compare it with the selection. Choose **Done comparing** before changing which version to edit.
 6. **Pattern** shows the selected piece's rounds and assembly notes or the whole design's instructions. **Export PDF** or **Full PDF** opens the complete version in the default PDF viewer. Check provisional attachments and draft details before crocheting.
 
+### Yarn and printed patterns
+
+New designs use **Premier Parfait Plush 2186** with a **5.5 mm hook**. Open the yarn bar to see the 35 solid shades from [Premier's catalog](https://www.premieryarns.com/products/parfplush). The catalog is local. Its shade numbers identify the yarn, screen colors are approximations and availability in stores can change. Felt and embroidery floss can use additional colors. Older revisions keep their original materials. When adapting them, supply the rounds with Parfait Plush shades in a new revision.
+
+Premier's label gauge uses a 9 mm hook. Studio labels that as a reference. When designing for a specific size you can give an explicit target gauge in the assembly guide. To use measured dimensions instead, tell ChatGPT the number of single crochets and rows you count across 4 inches with your 5.5 mm hook. This overrides the target for that preview. Stuffing, fabric stretch and seam placement can affect the result.
+
+**Export PDF** and the MCP tool `export_pattern` use the same saved rounds, placement instructions and geometry. The booklet groups identical rounds, preserves timed notes and counts, and includes views for assembly. For felt parts, the optional assembly guide accepts shape, quantity, width in stitches and height in rounds. Check the one-inch square when printing at 100%. Without a measured or target gauge, use those diagrams as proportions only.
+
 ### Return to an older version
 
 Select its thumbnail, then choose **Continue in ChatGPT**. For a fresh iteration, **New chat with this version** opens a draft prompt with the exact revision ID and optional piece. Add a change such as “Raise just this arm and keep everything else the same” and send it. The agent uses `get_selection` with that ID and saves the preview with the original as its parent. This still works if the current selection changes before you send the prompt.

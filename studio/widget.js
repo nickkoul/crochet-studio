@@ -13,7 +13,9 @@ app.ontoolresult=result=>{
   el("strong").textContent=r.title;
   el("input").value=0;rotate();
   el("pre").textContent=r.lines.join("\n");
-  el("p").textContent=r.estimates?"Approx. W × H × D: "+Object.values(r.estimates).join(" × ")+" in":"Supply gauge to estimate finished dimensions.";
+  const profile=r.yarn?r.yarn.name+" · "+r.yarn.hookMm+" mm hook. ":"";
+  const size=r.yarn?.gaugeSource==="label"?"9 mm label reference only · ":r.yarn?.gaugeSource==="target"?"At target gauge only · ":"Approx. W × H × D · ";
+  el("p").textContent=profile+(r.estimates?size+Object.values(r.estimates).join(" × ")+" in":"Supply gauge to estimate finished dimensions.");
   el("small").textContent=r.warnings.join(" ");
 };
 await app.connect();

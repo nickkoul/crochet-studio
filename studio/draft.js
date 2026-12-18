@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { shade,colorFor } from "./yarn.js";
 
 // A draft shorthand expands to ordinary rounds before validation and layout.
 export const roughPiece = z.strictObject({
   shape: z.enum(["rounded", "open", "disc"]),
-  yarn: z.string().trim().min(1).max(80),
-  hex: z.string().regex(/^#[0-9a-f]{6}$/i),
+  yarn: shade,
+  hex: z.string().optional().describe("Ignored. Studio uses the Parfait Plush swatch."),
   widest: z.number().int().min(6).max(48).multipleOf(6).describe("Stitches around the widest round."),
   plainRounds: z.number().int().min(0).max(12).optional().describe("Straight rounds after shaping, for rounded or open pieces.")
 });
@@ -31,6 +32,6 @@ export function draftPattern(name, spec) {
     return {stitches,groups:[{times:6,ops}]};
   });
   if(rounds.length < 2) throw new Error(name + ": use at least two rounds for a preview.");
-  return {title:name,piece:name,materials:spec.yarn+" yarn and matching hook.",yarns:[{name:spec.yarn,hex:spec.hex}],rounds,
+  return {title:name,piece:name,materials:"Stitch marker, yarn needle and stuffing as needed.",yarns:[{name:spec.yarn,hex:colorFor(spec.yarn)?.hex??spec.hex}],rounds,
     finish:spec.shape==="rounded"?"Stuff before the opening narrows. Draw the tail through the last six front loops to close.":"Fasten off and leave a sewing tail."};
 }

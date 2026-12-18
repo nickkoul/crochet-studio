@@ -45,6 +45,12 @@ try {
   page.setDefaultTimeout(9000);
   await page.goto(url);
   await page.getByText("Start with a design").waitFor();
+  const kit = JSON.parse((await call("get_yarn")).content[0].text);
+  assert.equal(kit.yarn.hookMm, 5.5);
+  assert.equal(kit.palette.length, 35);
+  await page.locator(".kit").click();
+  assert.equal(await page.locator(".palette>div").count(), 35);
+  await page.getByLabel("Close yarn details").click();
   const { pattern } = JSON.parse(await readFile(new URL("./fixtures/psyduck-body.json", import.meta.url)));
   const validation = await call("validate_pattern", { pattern });
   assert.deepEqual(validation.structuredContent, { validated: true, saved: false });
@@ -53,7 +59,10 @@ try {
   const design = {
     title: "Berry",
     pieces: [
-      { key: "Body", source: { rough: { shape: "rounded", widest: 24, yarn: "Rose", hex: "#d34c72" } } },
+      {
+        key: "Body",
+        source: { rough: { shape: "rounded", widest: 24, yarn: "Grapefruit", hex: "#d34c72" } },
+      },
     ],
     placements: [
       { piece: "Body", name: "Body", center: [0, 0, 0] },
@@ -64,9 +73,10 @@ try {
     const { structuredContent } = await call("preview_assembly", {
       design,
       parent_revision,
-      gauge: { stitchesPer4in: 12, roundsPer4in: 14 },
+      ...(parent_revision ? { gauge: { measured: true, stitchesPer4in: 12, roundsPer4in: 14 } } : {}),
     });
     assert.equal(structuredContent.saved, true);
+    assert.equal(structuredContent.yarn.gaugeSource, parent_revision ? "swatch" : "label");
     return structuredContent.revision;
   };
   const saving = preview();
@@ -126,6 +136,8 @@ try {
   assert.match(await page.locator("article").innerText(), /R1\./);
   const selection = JSON.parse((await call("get_selection")).content[0].text);
   assert.equal(selection.parent_revision, first);
+  assert.equal(selection.gauge, undefined);
+  assert.equal(selection.design.pieces[0].source.rough.hex, "#f16c76");
   assert.equal(selection.focused_placement, "Top");
   assert.equal(selection.design.placements[1].center[0], 0.5);
   const download = page.waitForEvent("download");

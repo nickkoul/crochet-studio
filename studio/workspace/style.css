@@ -596,3 +596,48 @@ dialog .primary {
     flex-wrap: wrap;
   }
 }
+
+.kit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  white-space: normal;
+  background: #f7eeeb;
+  color: var(--plum);
+  font-size: 12px;
+  border: 0;
+  border-radius: 0;
+  padding: 9px 20px;
+}
+.kit span {
+  font-weight: 500;
+}
+.kit:hover {
+  background: #f4e3e4;
+}
+.yarnDialog {
+  width: min(620px, 94vw);
+  max-height: 85vh;
+}
+.palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(142px, 1fr));
+  gap: 10px;
+}
+.palette > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+}
+.palette i {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #30202622;
+  border-radius: 10px;
+}
+.palette small {
+  margin: 0;
+}

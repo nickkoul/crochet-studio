@@ -1,14 +1,15 @@
 import { z } from "zod";
+import { shade, supplies, colorFor } from "./yarn.js";
 
 const label = z.string().trim().min(1).max(180);
 const operation = z.strictObject({
   stitch: z.enum(["sc", "inc", "dec"]),
   count: z.int().min(1).max(96),
-  yarn: label.optional().describe("Switch to this named yarn before the operation.")
+  yarn: shade.optional().describe("Switch to this named Parfait Plush shade before the operation.")
 });
 export const patternSchema = z.strictObject({
-  title: label, attribution: label.optional(), materials: z.string().min(1).max(2000),
-  yarns: z.array(z.strictObject({ name: label, hex: z.string().regex(/^#[a-fA-F0-9]{6}$/) })).min(1).max(16),
+  title: label, attribution: label.optional(), materials: supplies,
+  yarns: z.array(z.strictObject({ name: shade, hex: z.string().optional().describe("Optional legacy value. The catalog swatch takes precedence.") })).min(1).max(16),
   piece: label.describe("One continuous piece worked top down. Give it a descriptive name."),
   rounds: z.array(z.strictObject({
     groups: z.array(z.strictObject({ times: z.int().min(1).max(96), ops: z.array(operation).min(1).max(32) })).min(1).max(64),
@@ -18,10 +19,11 @@ export const patternSchema = z.strictObject({
   })).min(2).max(64),
   finish: z.string().min(1).max(2000)
 });
-export const gaugeSchema = z.strictObject({ stitchesPer4in: z.number().min(3).max(60), roundsPer4in: z.number().min(3).max(60) });
+export const gaugeSchema = z.strictObject({ measured: z.literal(true), stitchesPer4in: z.number().min(3).max(60), roundsPer4in: z.number().min(3).max(60) }).describe("Only a user-measured Parfait Plush swatch with a 5.5 mm hook. Omit when unknown.");
 
 export function compile(input) {
   const pattern=patternSchema.parse(input);
+  pattern.yarns=pattern.yarns.map(({name})=>({name,hex:colorFor(name).hex}));
   const colors=new Map(pattern.yarns.map(y=>[y.name,y.hex]));
   if(colors.size!==pattern.yarns.length) throw new Error("Give each yarn a unique name.");
   let yarn=pattern.yarns[0].name, previous=0, total=0;

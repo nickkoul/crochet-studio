@@ -22,7 +22,7 @@ rm -rf "$app"
 mkdir -p "$contents/MacOS" "$studio/workspace"
 cp build/runtime/bin/node "$resources/node"
 cp build/runtime/LICENSE "$resources/Node-LICENSE"
-cp {activity,assembly,draft,layout,library,model,pattern,revisions,server,workspace}.js package*.json "$studio/"
+cp {activity,assembly,booklet,yarn,draft,layout,library,model,pattern,revisions,server,workspace}.js print.css package*.json "$studio/"
 mkdir "$studio/CrochetPARADE"
 git -C CrochetPARADE archive HEAD | tar xf - -C "$studio/CrochetPARADE"
 node workspace/build.js
@@ -46,8 +46,8 @@ cat > "$contents/Info.plist" <<'PLIST'
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleExecutable</key><string>Studio</string>
 <key>CFBundleIconFile</key><string>Studio</string>
-<key>CFBundleVersion</key><string>4</string>
-<key>CFBundleShortVersionString</key><string>0.3.0</string>
+<key>CFBundleVersion</key><string>5</string>
+<key>CFBundleShortVersionString</key><string>0.4.0</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict></plist>
