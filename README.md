@@ -151,3 +151,5 @@ node cli.js export "$revision"
 Patterns support top-down magic rings, continuous rounds of US single crochet, increases, decreases, repeat groups, color changes within rounds, timed notes and finishing. Oval chain foundations and physical seam simulation are outside the current model.
 
 </details>
+
+To publish a Mac release, update the app and MCP version together, review [the release notes](docs/release.md), then push a matching `vX.Y.Z` tag from tested `main`. The [release workflow](.github/workflows/release.yml) tests the packaged tools and publishes the app, demo, PDF and SHA-256 checksums.

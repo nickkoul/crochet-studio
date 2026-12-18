@@ -1,0 +1,48 @@
+name: Publish Mac release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Test and build the Mac app
+        working-directory: studio
+        run: |
+          npm ci
+          npm test
+          npm run build:mac
+          app="build/Crochet Studio.app/Contents"
+          version=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
+          test "$GITHUB_REF_NAME" = "v$version"
+          TEST_STUDIO="$PWD/$app/Resources/studio" "$app/Resources/node" workspace.browser.js
+      - name: Package the app and examples
+        run: |
+          mkdir release
+          cp "studio/build/Crochet Studio.zip" release/Crochet-Studio-macOS-arm64.zip
+          cp docs/demo/Crochet-Studio-demo.mp4 release/
+          cp docs/demo/pip.pdf release/Pip-the-penguin.pdf
+          cd release
+          shasum -a 256 *.zip *.mp4 *.pdf > SHA256SUMS.txt
+      - name: Publish tagged build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft \
+            --title "Crochet Studio ${GITHUB_REF_NAME#v} for Mac" \
+            --notes-file docs/release.md release/*
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest
