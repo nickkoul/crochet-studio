@@ -63,8 +63,13 @@ function applique(points,m,layer){
     const x=bx.center+bx.half*m.center[0]+u*Math.cos(a)-v*Math.sin(a);
     const y=by.center+by.half*m.center[1]+u*Math.sin(a)+v*Math.cos(a);
     let front=-Infinity;
-    for(const p of points){const d=(x-p.x)**2+(y-p.y)**2;if(d<1.25) front=Math.max(front,p.z+Math.sqrt(1.25-d));}
-    if(Number.isFinite(front))out.push({x,y,z:front+.04+layer*.30,size,color:m.color,detail:true});
+    // Smooth over the gaps between stitches. Keep all eight layers close
+    // enough to the fabric that the last detail still touches it in profile.
+    for(const p of points){
+      const d=(x-p.x)**2+(y-p.y)**2;
+      if(d<1.25) front=Math.max(front,p.z+Math.sqrt(1.25-d));
+    }
+    if(Number.isFinite(front))out.push({x,y,z:front-.64+layer*.06,size,color:m.color,detail:true});
   };
   if(m.shape==="oval"){
     for(let y=-ry;y<=ry+.001;y+=.18)for(let x=-rx;x<=rx+.001;x+=.18)

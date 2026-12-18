@@ -73,6 +73,32 @@ test("desktop MCP receives fixed-length coordinate arrays with a single item sch
   }
 });
 
+test("layered embroidery stays on the fabric when viewed from the side", async (t) => {
+  const { assemble } = await import("./assembly.js");
+  const base = await save({
+    yarn: {}, lines: [], warnings: [],
+    pattern: {piece: "Body", materials: "Felt", yarns: []},
+    points: [-1, 0, 1].map(x => ({ x, y: x, z: 0, color: "#ffffff" })),
+  });
+  const marks = Array.from({ length: 8 }, (_, i) => ({
+    shape: "oval", color: "#00000" + i, center: [0, 0], size: [.18, .18], instruction: "Embroider",
+  }));
+  t.after(() => rm(join(directory, base.revision), {recursive: true}));
+  const { points, revision } = await assemble({
+    title: "Layers", draft: true,
+    pieces: [{ key: "Body", source: base.revision }],
+    placements: [{ name: "Body", piece: "Body", center: [0, 0, 0], marks }],
+  });
+  t.after(() => rm(join(directory, revision), {recursive: true}));
+  let depth = 0;
+  for (const mark of marks) {
+    const center = points.find(p => p.color === mark.color && p.x === 0 && p.y === 0);
+    assert.ok(center.z > depth);
+    assert.ok(center.z - center.size <= .72, "detail must overlap the stitch radius");
+    depth = center.z;
+  }
+});
+
 test("independent namesakes, renamed branches and persistent selections", async () => {
   const list = createLibrary();
   const first = await save(piece);
