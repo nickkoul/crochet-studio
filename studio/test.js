@@ -2,6 +2,25 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { compile } from "./pattern.js";
+import { modelRadius, project } from "./view.js";
+
+test("turning and tilting expose the sides, top and underside without changing the pattern", () => {
+  const stitches = Object.freeze([
+    Object.freeze({ x: 0, y: 4, z: 1, name: "top" }),
+    Object.freeze({ x: 0, y: -4, z: 1, name: "base" }),
+    Object.freeze({ x: -3, y: 0, z: 5, name: "face" }),
+  ]);
+  const nearest = (yaw, tilt) => project(stitches, yaw, tilt).at(-1).name;
+  assert.equal(nearest(0, 0), "face");
+  assert.equal(nearest(120, 90), "top");
+  assert.equal(nearest(120, -90), "base");
+  assert.equal(nearest(0, 360), "face");
+  for (const angle of [0, 45, 90, 180, 270, 360]) {
+    const turned = project(stitches, angle, angle / 2);
+    assert.ok(Math.abs(modelRadius(turned) - modelRadius(stitches)) < 1e-9);
+  }
+});
+
 const { pattern } = JSON.parse(await readFile(new URL("./fixtures/psyduck-body.json", import.meta.url)));
 test("clustered shaping retains order, and stuffing stays between rounds", () => {
   const r = compile(pattern);

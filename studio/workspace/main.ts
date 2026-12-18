@@ -1,4 +1,5 @@
 import "@angular/compiler";
+import { drawStitches, modelRadius, startOrbit } from "../view.js";
 import { Component, inject, ElementRef, Input, OnChanges, signal } from "@angular/core";
 import { bootstrapApplication } from "@angular/platform-browser";
 
@@ -58,6 +59,7 @@ function read(id: string) {
 class StitchView implements OnChanges {
   @Input() id = "";
   @Input() angle = 0;
+  @Input() tilt = 0;
   @Input() zoom = 1;
   @Input() mini = false;
   @Input() extent = 0;
@@ -115,44 +117,7 @@ class StitchView implements OnChanges {
       }
       return;
     }
-    const theta = (this.angle * Math.PI) / 180,
-      cos = Math.cos(theta),
-      sin = Math.sin(theta);
-    const sorted = this.points
-      .map((p) => ({
-        ...p,
-        x: p.x * cos - p.z * sin,
-        z: p.z * cos + p.x * sin,
-      }))
-      .sort((a, b) => a.z - b.z);
-    const radius = this.extent || modelRadius(this.points);
-    const scale = (Math.min(width, height) * (this.mini ? 0.475 : 0.437) * this.zoom) / radius;
-    ctx.setTransform(scale * ratio, 0, 0, -scale * ratio, (width * ratio) / 2, (height * ratio) / 2);
-    for (const p of sorted) {
-      const r = p.size ?? 0.72;
-      ctx.beginPath();
-      ctx.ellipse(p.x, p.y, r, p.detail ? r : r * 0.93, 0, 0, Math.PI * 2);
-      ctx.fillStyle = p.color;
-      ctx.fill();
-      if (p.detail) continue;
-      const darkness = Math.min(
-        0.42,
-        Math.max(0.025, 0.24 - (0.18 * p.z) / radius - (0.09 * p.y) / radius + (0.08 * p.x) / radius),
-      );
-      ctx.fillStyle = "rgba(19,12,27," + darkness + ")";
-      ctx.fill();
-      if (this.mini) continue;
-      ctx.lineWidth = 0.047;
-      ctx.strokeStyle = "rgba(40,24,44,.19)";
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(p.x - r * 0.63, p.y + r * 0.33);
-      ctx.quadraticCurveTo(p.x, p.y - r * 0.84, p.x + r * 0.58, p.y + r * 0.39);
-      ctx.strokeStyle = "rgba(255,255,255,.33)";
-      ctx.lineWidth = 0.13;
-      ctx.lineCap = "round";
-      ctx.stroke();
-    }
+    drawStitches(ctx, this.points, this.angle, this.tilt, this.zoom, this.extent, this.mini);
   }
 }
 function viewPoints(record: Revision, focus: string) {
@@ -170,9 +135,6 @@ function viewPoints(record: Revision, focus: string) {
     return (min + max) / 2;
   });
   return points.map((p) => ({ ...p, x: p.x - x, y: p.y - y, z: p.z - z }));
-}
-function modelRadius(points: Stitch[]) {
-  return points.reduce((radius, p) => Math.max(radius, Math.hypot(p.x, p.z) + 0.75, Math.abs(p.y) + 0.75), 1);
 }
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 const timeFormat = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
@@ -333,9 +295,8 @@ const post = { method: "POST", headers: { "X-Studio": "1" } };
         <div
           class="stage"
           (pointerdown)="begin($event)"
-          (pointermove)="drag($event)"
-          (pointerup)="held = false"
-          (pointercancel)="held = false"
+          (dblclick)="reset()"
+          title="Drag in any direction to rotate. Double-click to reset."
         >
           @if (other(); as side) {
             <div class="panel">
@@ -343,7 +304,7 @@ const post = { method: "POST", headers: { "X-Studio": "1" } };
               ><stitch-view
                 [id]="side.id"
                 [focus]="focus()"
-                [angle]="angle()"
+                [angle]="angle()" [tilt]="tilt()"
                 [zoom]="zoom()"
                 [extent]="sharedRadius()"
               />
@@ -354,7 +315,7 @@ const post = { method: "POST", headers: { "X-Studio": "1" } };
             <stitch-view
               [id]="entry.id"
               [focus]="focus()"
-              [angle]="angle()"
+              [angle]="angle()" [tilt]="tilt()"
               [zoom]="zoom()"
               [extent]="sharedRadius()"
             />
@@ -382,15 +343,16 @@ const post = { method: "POST", headers: { "X-Studio": "1" } };
             <button (click)="reset()" title="Reset view">{{ percent() }}%</button>
             <button aria-label="Zoom in" [disabled]="percent() >= 300" (click)="adjustZoom(20)">+</button>
           </div>
-          <label
-            >Rotate
-            <input
-              type="range"
-              min="-180"
-              max="180"
-              [value]="angle()"
-              (input)="angle.set(+$any($event.target).value)"
-          /></label>
+          <div class="orbit">
+            <label>Rotate
+              <input type="range" min="-180" max="180" [value]="angle()"
+                (input)="angle.set(+$any($event.target).value)" />
+            </label>
+            <label>Tilt
+              <input type="range" min="-180" max="180" [value]="tilt()"
+                (input)="tilt.set(+$any($event.target).value)" />
+            </label>
+          </div>
         </div>
         <section class="history">
           <div class="historyTitle">
@@ -546,9 +508,8 @@ class Studio {
   ready = signal(false);
   fresh = signal(false);
   angle = signal(0);
+  tilt = signal(0);
   zoom = signal(1);
-  held = false;
-  lastX = 0;
   selection = Promise.resolve();
 
   async ngOnInit() {
@@ -733,6 +694,7 @@ class Studio {
   }
   reset() {
     this.angle.set(0);
+    this.tilt.set(0);
     this.zoom.set(1);
   }
   choose(v: Entry, focus = "") {
@@ -787,14 +749,10 @@ class Studio {
       );
   }
   begin(e: PointerEvent) {
-    this.held = true;
-    this.lastX = e.clientX;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-  }
-  drag(e: PointerEvent) {
-    if (!this.held) return;
-    this.angle.set(((this.angle() + (e.clientX - this.lastX) * 0.65 + 540) % 360) - 180);
-    this.lastX = e.clientX;
+    startOrbit(e, this.angle(), this.tilt(), (angle: number, tilt: number) => {
+      this.angle.set(angle);
+      this.tilt.set(tilt);
+    });
   }
   async print() {
     const id = this.current()!.id;

@@ -292,8 +292,22 @@ canvas {
   border-radius: 0;
   color: var(--plum);
 }
-label input {
-  width: 105px;
+.orbit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.orbit label {
+  justify-content: space-between;
+}
+.orbit input {
+  width: 96px;
+  margin: 0;
+}
+@media (max-width: 1200px) {
+  .orbit {
+    flex-direction: column;
+  }
 }
 .history {
   padding: 17px 24px 21px;

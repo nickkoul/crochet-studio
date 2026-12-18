@@ -1,4 +1,4 @@
-Design a plush with ChatGPT, compare versions on your Mac and print a pattern from the same stitch instructions.
+Turn a plush or a single piece through 360° in both directions. Drag down to inspect the top, up to see the underside, or diagonally to check a seam. Rotate and Tilt also work in the ChatGPT preview. Both versions move together in Compare. Double-click the preview to reset.
 
 **[Install on a Mac](https://github.com/nickkoul/crochet-studio#install-on-a-mac)** · [Example conversation](https://github.com/nickkoul/crochet-studio#example-conversation)
 

@@ -70,18 +70,20 @@ try {
     ],
   };
   const preview = async (parent_revision) => {
-    const { structuredContent } = await call("preview_assembly", {
+    const result = await call("preview_assembly", {
       design,
       parent_revision,
       ...(parent_revision ? { gauge: { measured: true, stitchesPer4in: 12, roundsPer4in: 14 } } : {}),
     });
+    const { structuredContent } = result;
     assert.equal(structuredContent.saved, true);
     assert.equal(structuredContent.yarn.gaugeSource, parent_revision ? "swatch" : "label");
-    return structuredContent.revision;
+    return result;
   };
   const saving = preview();
   await page.getByRole("status").filter({ hasText: "Berry" }).waitFor();
-  const first = await saving;
+  const initial = await saving;
+  const first = initial.structuredContent.revision;
   await page.getByText("Version 1 · Selected").waitFor();
   await page.getByRole("status").waitFor({ state: "hidden" });
   design.placements[1].center = [-0.5, 1.2, 0];
@@ -105,14 +107,26 @@ try {
   await click("80%");
   assert.deepEqual(await stage.screenshot(), base);
   await click("Compare");
-  await page.locator(".stage canvas").nth(1).waitFor();
+  const selected = page.locator(".stage canvas").nth(1);
+  await selected.waitFor();
   const canvas = page.locator(".stage canvas").first();
+  const tilt = page.getByRole("slider", { name: "Tilt" });
+  const yaw = page.getByRole("slider", { name: "Rotate" });
   const before = await canvas.screenshot();
-  await canvas.hover();
-  await page.mouse.down();
-  await page.mouse.move(610, 310, { steps: 6 });
-  await page.mouse.up();
+  const otherBefore = await selected.screenshot();
+  await drag(page, canvas, 0, 138);
+  assert.equal(await yaw.inputValue(), "0");
+  assert.equal(await tilt.inputValue(), "90");
   assert.notDeepEqual(before, await canvas.screenshot());
+  assert.notDeepEqual(otherBefore, await selected.screenshot());
+  await drag(page, selected, 100, 150);
+  assert.equal(await yaw.inputValue(), "65");
+  assert.equal(await tilt.inputValue(), "-172");
+  await canvas.dblclick();
+  await page.waitForFunction(() => [...document.querySelectorAll(".orbit input")].every(el => el.value === "0"));
+  assert.equal(await tilt.inputValue(), "0");
+  assert.equal(await yaw.inputValue(), "0");
+  assert.deepEqual(await canvas.screenshot(), before);
   await click("Done comparing");
   await page.locator(".strip button").last().click();
   await page.getByText("Version 1 · Selected").waitFor();
@@ -120,6 +134,11 @@ try {
   await click("Pieces");
   await page.getByLabel("Focus on a piece").selectOption("Top");
   assert.notDeepEqual(await stage.screenshot(), whole);
+  const piece = await stage.screenshot();
+  await tilt.fill("-90");
+  assert.notDeepEqual(await stage.screenshot(), piece);
+  await click("100%");
+  assert.deepEqual(await stage.screenshot(), piece);
   await click("Continue in ChatGPT ↗");
   await click("New chat with this version ↗");
   await click("Continue in ChatGPT ↗");
@@ -161,8 +180,9 @@ try {
   assert.equal(pinned.parent_revision, first);
   assert.equal(pinned.focused_placement, "Top");
   assert.deepEqual(errors, []);
+  await checkWidget(browser, initial);
   console.log(
-    "Passed activity, sidebar, zoom, compare, rotation, isolated pieces, chat links, pinned version, PDF, reload, search and branch.",
+    "Passed activity, sidebar, zoom, 360° rotation in comparison, pieces and MCP widget, chat links, pinned version, PDF, reload, search and branch.",
   );
 } finally {
   await browser?.close();
@@ -170,4 +190,48 @@ try {
   server.stdin.end();
   await exited;
   await rm(store, { recursive: true, force: true });
+}
+
+async function drag(page, canvas, dx, dy) {
+  const { x, y, width, height } = await canvas.boundingBox();
+  const cx = Math.round(x + width / 2), cy = Math.round(y + height / 2);
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + dx, cy + dy, { steps: 6 });
+  await page.mouse.up();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
+}
+
+async function checkWidget(browser, result) {
+  const { resources } = await client.listResources();
+  const { contents } = await client.readResource({ uri: resources[0].uri });
+  const host = await browser.newPage();
+  await host.evaluate(({ html, result }) => {
+    const frame = document.createElement("iframe");
+    frame.width = "420";
+    frame.height = "600";
+    window.onmessage = ({ data, source }) => {
+      if (source !== frame.contentWindow) return;
+      if (data.method === "ui/initialize") {
+        source.postMessage({ jsonrpc: "2.0", id: data.id, result: {
+          protocolVersion: data.params.protocolVersion, hostCapabilities: {}, hostContext: {},
+          hostInfo: { name: "test", version: "1" },
+        } }, "*");
+      } else if (data.method === "ui/notifications/initialized") {
+        source.postMessage({ jsonrpc: "2.0", method: "ui/notifications/tool-result", params: result }, "*");
+      }
+    };
+    frame.srcdoc = html;
+    document.body.append(frame);
+  }, { html: contents[0].text, result });
+  const widget = host.frameLocator("iframe");
+  const canvas = widget.locator("canvas");
+  await canvas.waitFor({ timeout: 5000 });
+  const original = await canvas.screenshot();
+  await drag(host, canvas, -80, 100);
+  assert.notDeepEqual(await canvas.screenshot(), original);
+  assert.equal(await widget.getByLabel("Tilt").inputValue(), "65");
+  await widget.getByText("Reset view").click();
+  assert.deepEqual(await canvas.screenshot(), original);
+  await host.close();
 }

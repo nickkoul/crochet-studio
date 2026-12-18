@@ -65,7 +65,7 @@ These sample messages describe the two saved designs in the video. The walkthrou
 ## Working on a design
 
 - **Try a variation.** Start with a description, a reference photo or a pattern in ChatGPT. Ask for a whole-plush preview. The progress bar covers Studio's rendering work. Wait for a new version before reviewing changes.
-- **Check the shape.** Drag to rotate. Use **−** and **+** to zoom and click the percentage to reset. **Compare** rotates two versions together. Choose **Done comparing** to switch versions.
+- **Check the shape.** Drag sideways to turn, down to see the top or up to see the underside. **Rotate** and **Tilt** each cover a full 360°. **Compare** moves both versions together. Use **−** and **+** to zoom. Double-click the preview or click the percentage to return to the front at 100%.
 - **Check one part.** Choose **Pieces**, pick a flipper or foot, then open **Pattern** for its rounds. **Whole plush** restores the assembly. **Export PDF** and **Full PDF** both print the complete selected version.
 - **Come back later.** Select a thumbnail and choose **Continue in ChatGPT → New chat with this version**. Add your change to the prepared prompt and send it. The original stays in your library.
 
