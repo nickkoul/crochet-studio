@@ -1,0 +1,456 @@
+:root {
+  font:
+    14px -apple-system,
+    BlinkMacSystemFont,
+    system-ui,
+    sans-serif;
+  color: #332934;
+  background: #fffcf8;
+  --plum: #713955;
+  --line: #e8dfd9;
+  --muted: #756a71;
+  --blush: #f6e6e7;
+  accent-color: var(--plum);
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  padding: 9px 14px;
+  cursor: pointer;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fffdfa;
+  font-weight: 550;
+  white-space: nowrap;
+}
+button:hover {
+  background: #f8efea;
+  border-color: #cab5bd;
+}
+button.active,
+.chosen {
+  background: var(--blush);
+  color: var(--plum);
+  border-color: #ddb4c1;
+}
+button:disabled {
+  opacity: 0.6;
+}
+.primary {
+  color: white;
+  background: var(--plum);
+  border-color: transparent;
+}
+.primary:hover {
+  background: #59243f;
+}
+:focus-visible {
+  outline: 2px solid var(--plum);
+  outline-offset: -2px;
+}
+.shell,
+aside,
+main,
+.projects,
+header,
+.actions,
+.stage,
+.panel,
+.tools,
+.controls,
+.strip,
+.historyTitle,
+.empty,
+.brand,
+nav,
+footer,
+button.project,
+.strip button,
+label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.shell {
+  height: 100dvh;
+  align-items: stretch;
+  gap: 0;
+  overflow: hidden;
+}
+aside,
+main,
+.projects,
+.panel,
+.empty {
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 0;
+}
+aside {
+  width: 256px;
+  flex: none;
+  background: #f8f3ee;
+  border-right: 1px solid var(--line);
+  padding: 0 14px;
+  gap: 14px;
+}
+.brand {
+  font: 600 21px Georgia;
+  letter-spacing: -0.5px;
+  color: var(--plum);
+  padding: 21px 4px 8px;
+}
+.brand span {
+  font-size: 30px;
+}
+.search {
+  background: #fffdfa;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  width: 100%;
+}
+nav {
+  gap: 0;
+  background: #eee7e1;
+  border-radius: 10px;
+  padding: 3px;
+}
+nav button {
+  flex: 1;
+  font-size: 13px;
+  background: none;
+  color: var(--muted);
+  padding: 6px;
+  border: none;
+  border-radius: 8px;
+}
+nav button.active {
+  background: white;
+  box-shadow: 0 1px 3px #41203320;
+}
+.projects {
+  overflow: auto;
+  flex: 1;
+  gap: 5px;
+}
+.project,
+.strip button {
+  padding: 8px;
+  text-align: left;
+  white-space: normal;
+  font-size: 13px;
+  flex: none;
+}
+.project:not(.chosen) {
+  border-color: transparent;
+  background: transparent;
+}
+.project:hover:not(.chosen) {
+  background: #efe6df;
+}
+.project span,
+.titles {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+b {
+  font-weight: 600;
+}
+small,
+.muted,
+footer {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+small {
+  display: block;
+  margin-top: 3px;
+}
+footer {
+  padding: 16px 6px;
+  border-top: 1px solid var(--line);
+}
+i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  background: #57846f;
+  border-radius: 50%;
+}
+.offline {
+  background: #bf7846;
+}
+main {
+  min-width: 0;
+  flex: 1;
+  gap: 0;
+}
+header,
+.tools,
+.historyTitle {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+header {
+  padding: 21px 26px;
+  flex-wrap: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+h1 {
+  font: 500 28px Georgia;
+  letter-spacing: -0.65px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+h2 {
+  font-size: 16px;
+  letter-spacing: -0.3px;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+  gap: 0;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  background:
+    radial-gradient(#e2dad4 0.75px, transparent 1px) 0 0/19px 19px,
+    #faf7f3;
+}
+.stage:active {
+  cursor: grabbing;
+}
+.panel {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.panel + .panel {
+  border-left: 1px solid var(--line);
+}
+.panel b {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  padding: 6px 10px;
+  background: #fffdf9e8;
+  border: 1px solid var(--line);
+  color: var(--plum);
+  font-size: 12px;
+  border-radius: 9px;
+  z-index: 1;
+}
+stitch-view {
+  display: block;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+button stitch-view {
+  width: 54px;
+  height: 54px;
+  flex: none;
+  background: #fffcf8;
+  border-radius: 9px;
+}
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tools {
+  padding: 11px 24px;
+  border-block: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+.controls {
+  gap: 0;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.controls button {
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 0;
+  color: var(--plum);
+}
+label input {
+  width: 105px;
+}
+.history {
+  padding: 17px 24px 21px;
+}
+.strip {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+.strip button {
+  min-width: 148px;
+}
+.paired {
+  border: 2px dashed var(--plum);
+}
+article {
+  overflow: auto;
+  width: 330px;
+  border-left: 1px solid var(--line);
+  padding: 0 22px 25px;
+  background: white;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+article .historyTitle {
+  position: sticky;
+  top: 0;
+  background: white;
+  border-bottom: 1px solid var(--line);
+  padding: 15px 0;
+}
+article h3 {
+  margin: 18px 0 9px;
+}
+article p {
+  white-space: pre-line;
+  margin: 7px 0;
+}
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 12px;
+  font-size: 13px;
+}
+.swatch i {
+  width: 14px;
+  height: 14px;
+  border: 1px solid #0002;
+}
+.empty {
+  margin: auto;
+  max-width: 390px;
+  text-align: center;
+  line-height: 1.6;
+  color: var(--muted);
+  padding: 20px;
+}
+.empty span {
+  font-size: 60px;
+}
+.fresh,
+[role="alert"] {
+  background: #feeaca;
+  color: #693d15;
+  padding: 10px 16px;
+}
+@media (max-width: 1180px) {
+  aside {
+    width: 219px;
+    padding: 0 9px;
+  }
+  .brand {
+    font-size: 19px;
+  }
+  .hasPattern aside {
+    display: none;
+  }
+}
+@media (max-width: 990px) {
+  header,
+  .tools,
+  .history {
+    padding: 13px;
+  }
+  .actions {
+    gap: 6px;
+  }
+  .actions button {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .hasPattern article {
+    width: 300px;
+  }
+  header {
+    flex-wrap: wrap;
+  }
+  h1 {
+    font-size: 23px;
+  }
+}
+@media (max-width: 740px) {
+  .shell {
+    flex-direction: column;
+  }
+  aside {
+    width: 100%;
+    padding: 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  aside nav,
+  footer {
+    display: none;
+  }
+  .brand {
+    padding: 0;
+    font-size: 17px;
+  }
+  .projects {
+    grid-column: span 2;
+    flex-direction: row;
+    overflow: auto;
+  }
+  .project {
+    max-width: 190px;
+  }
+  button stitch-view {
+    width: 35px;
+    height: 35px;
+  }
+  .hasPattern main {
+    display: none;
+  }
+  .hasPattern article {
+    width: 100%;
+  }
+  .historyTitle small,
+  .dimension {
+    display: none;
+  }
+  .panel b {
+    left: 3px;
+    top: 3px;
+    font-size: 10px;
+  }
+}
+select {
+  max-width: 150px;
+  font: inherit;
+  color: var(--plum);
+  background: white;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  padding: 6px;
+}

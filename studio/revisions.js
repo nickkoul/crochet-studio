@@ -30,7 +30,12 @@ export function measure(points,gauge){
   })):null;
 }
 export async function save(data){
-  const revision=randomUUID(), record={...data,revision};
+  const revision=randomUUID();
+  const record={...data,revision,createdAt:new Date().toISOString(),project:revision};
+  if(data.parent){
+    const parent=await load(data.parent);
+    record.project=parent.project || parent.revision;
+  }
   await mkdir(store,{recursive:true});
   const tmp=await mkdtemp(join(store,".saving-"));
   try{

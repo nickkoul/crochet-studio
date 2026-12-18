@@ -1,1 +1,4 @@
 node_modules/
+workspace/app.js
+workspace/app.js.LEGAL.txt
+build/
