@@ -38,6 +38,11 @@ try {
   page.setDefaultTimeout(9000);
   await page.goto(url);
   await page.getByText("Start with a design").waitFor();
+  const { pattern } = JSON.parse(await readFile(new URL("./fixtures/psyduck-body.json", import.meta.url)));
+  const validation = await call("validate_pattern", { pattern });
+  assert.deepEqual(validation.structuredContent, { validated: true, saved: false });
+  assert.match(validation.content[0].text, /No preview created or saved/);
+  assert.deepEqual((await (await fetch(url + "library")).json()).items, []);
   const design = {
     title: "Berry",
     pieces: [
@@ -54,6 +59,7 @@ try {
       parent_revision,
       gauge: { stitchesPer4in: 12, roundsPer4in: 14 },
     });
+    assert.equal(structuredContent.saved, true);
     return structuredContent.revision;
   };
   const first = await preview();

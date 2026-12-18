@@ -5,6 +5,8 @@ import { once } from "node:events";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
 const directory = await mkdtemp(join(tmpdir(), "crochet-test-"));
 process.env.CROCHET_STUDIO_LIBRARY = directory;
@@ -12,6 +14,28 @@ const { save } = await import("./revisions.js");
 const { createLibrary, selectRevision, selectedRevision, placementRanges } = await import("./library.js");
 const piece = { pattern: { title: "Berry", piece: "Body" }, points: [{}, {}] };
 test.after(() => rm(directory, { force: true, recursive: true }));
+
+test("desktop MCP receives fixed-length coordinate arrays with a single item schema", async () => {
+  const client = new Client({ name: "schema-check", version: "1" });
+  try {
+    await client.connect(new StdioClientTransport({
+      command: process.execPath,
+      args: ["server.js"],
+      env: { ...process.env },
+    }));
+    const { tools } = await client.listTools();
+    const assembly = tools.find(t => t.name === "preview_assembly");
+    const placement = assembly.inputSchema.properties.design.properties.placements.items.properties;
+    const mark = placement.marks.items.properties;
+    for (const [schema, length] of [[placement.center, 3], [placement.rotation, 3], [mark.center, 2], [mark.size, 2]]) {
+      assert.equal(schema.items.type, "number");
+      assert.equal(schema.minItems, length);
+      assert.equal(schema.maxItems, length);
+    }
+  } finally {
+    await client.close();
+  }
+});
 
 test("independent namesakes, renamed branches and persistent selections", async () => {
   const list = createLibrary();

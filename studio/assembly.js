@@ -3,12 +3,14 @@ import {draftPattern,roughPiece} from "./draft.js";
 import {patternSchema} from "./pattern.js";
 import {save,load,renderPiece,measure} from "./revisions.js";
 
-const number=z.number().finite(), xyz=z.tuple([number,number,number]);
+// The desktop MCP client drops an entire tool if a tuple emits an array
+// of schemas in "items". Homogeneous fixed-length arrays keep the same wire format.
+const number=z.number().finite(), xyz=z.array(number).length(3);
 const label=z.string().trim().min(1).max(180);
 const mark=z.strictObject({
   shape:z.enum(["oval","spiral","line"]),color:z.string().regex(/^#[0-9a-f]{6}$/i),
-  center:z.tuple([number.min(-1).max(1),number.min(-1).max(1)]),
-  size:z.tuple([number.min(.02).max(2),number.min(.02).max(2)]).describe("Width and height in fractions of the placed piece's front-view width and height."),
+  center:z.array(number.min(-1).max(1)).length(2),
+  size:z.array(number.min(.02).max(2)).length(2).describe("Width and height in fractions of the placed piece's front-view width and height."),
   angle:number.default(0),turns:number.min(.5).max(6).default(2.5),
   instruction:label.describe("How to crochet, embroider or apply this visible detail.")
 });
