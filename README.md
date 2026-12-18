@@ -5,21 +5,21 @@
   <p>
     <a href="https://github.com/nickkoul/crochet-studio/releases/latest/download/Crochet-Studio-macOS-arm64.zip"><strong>Download for Mac</strong></a> ·
     <a href="#install-on-a-mac">Installation</a> ·
-    <a href="https://github.com/nickkoul/crochet-studio/releases/download/v0.4.0/Crochet-Studio-demo.mp4">34-second video</a> ·
+    <a href="https://github.com/nickkoul/crochet-studio/releases/latest/download/Crochet-Studio-demo.mp4">34-second video</a> ·
     <a href="docs/demo/pip.pdf">Sample pattern</a>
   </p>
 </div>
 
 Would this penguin look better in teal, with one flipper raised? Try both versions before you pick up a hook. Crochet Studio builds a 3D preview from the stitch instructions and keeps each version on your Mac. You can come back weeks later, change one piece and print the matching pattern.
 
-<a href="https://github.com/nickkoul/crochet-studio/releases/download/v0.4.0/Crochet-Studio-demo.mp4">
+<a href="https://github.com/nickkoul/crochet-studio/releases/latest/download/Crochet-Studio-demo.mp4">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/demo/pip.png">
     <img src="docs/demo/pip.gif" width="100%" alt="Two versions of Pip rotating together in Crochet Studio. The navy penguin has both flippers down. The teal one is waving.">
   </picture>
 </a>
 
-[Download the captioned walkthrough (MP4, 1.7 MB)](https://github.com/nickkoul/crochet-studio/releases/download/v0.4.0/Crochet-Studio-demo.mp4) · [Open the four-page pattern (PDF)](docs/demo/pip.pdf)
+[Download the captioned walkthrough (MP4, 1.7 MB)](https://github.com/nickkoul/crochet-studio/releases/latest/download/Crochet-Studio-demo.mp4) · [Open the four-page pattern (PDF)](docs/demo/pip.pdf)
 
 ## Install on a Mac
 
@@ -81,9 +81,11 @@ In ChatGPT desktop, open the thread and press **⌘⌥L** to copy its [deep link
 
 New projects use **Premier Parfait Plush 2186** and a **5.5 mm hook**. Open the yarn bar for 35 solid shades from [Premier's catalog](https://www.premieryarns.com/products/parfplush). Shop by shade number. Screen colors are approximate and the palette doesn't track stock. Felt and embroidery floss can use other colors. Older versions retain their original materials.
 
-You can start without a swatch. The **9 mm reference** is the yarn label's gauge. Your 5.5 mm fabric may be much smaller. For a better estimate, tell ChatGPT how many single crochets and rows you count over 4 inches with your own hook and yarn. You can also request a target gauge. A measured swatch takes priority.
+Studio starts with a measured **13 single crochets across × 12 rows high in 4 × 4 inches** using Parfait Plush and a 5.5 mm hook. For example, Pip's 36-stitch body should measure about 11.1 inches around before stuffing. If your tension differs, tell ChatGPT your own stitch and row counts over 4 inches. A custom measurement takes priority over a requested target gauge, which takes priority over the default.
 
-The preview approximates seams, front-loop shaping, stuffing and surface details. Pin pieces before sewing. Check provisional instructions on rough drafts. Use felt diagrams as proportions unless a gauge is supplied. For scaled templates, print at 100% and verify the one-inch square.
+Older versions keep their saved estimates. To update a version marked **9 mm reference**, select it, choose **Continue in ChatGPT** and ask “Keep the same rounds and placement. Save a new version using Studio's default swatch.”
+
+The preview approximates seams, front-loop shaping, stuffing and surface details. Pin pieces before sewing. Check provisional instructions on rough drafts. Print full-size felt templates at 100% and verify the one-inch square. Use reduced diagrams and older label-based diagrams as proportions only.
 
 </details>
 

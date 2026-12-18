@@ -46,9 +46,13 @@ try {
   await page.goto(url);
   await page.getByText("Start with a design").waitFor();
   const kit = JSON.parse((await call("get_yarn")).content[0].text);
+  const reference = { measured: true, stitchesPer4in: 13, roundsPer4in: 12 };
+  const custom = { measured: true, stitchesPer4in: 12, roundsPer4in: 14 };
+  assert.deepEqual(kit.yarn.defaultGauge, reference);
   assert.equal(kit.yarn.hookMm, 5.5);
   assert.equal(kit.palette.length, 35);
   await page.locator(".kit").click();
+  await page.getByText(/Default gauge · 13 sc × 12 rows/).waitFor();
   assert.equal(await page.locator(".palette>div").count(), 35);
   await page.getByLabel("Close yarn details").click();
   const { pattern } = JSON.parse(await readFile(new URL("./fixtures/psyduck-body.json", import.meta.url)));
@@ -73,17 +77,21 @@ try {
     const result = await call("preview_assembly", {
       design,
       parent_revision,
-      ...(parent_revision ? { gauge: { measured: true, stitchesPer4in: 12, roundsPer4in: 14 } } : {}),
+      ...(parent_revision ? { gauge: custom } : {}),
     });
     const { structuredContent } = result;
     assert.equal(structuredContent.saved, true);
-    assert.equal(structuredContent.yarn.gaugeSource, parent_revision ? "swatch" : "label");
+    assert.equal(structuredContent.yarn.gaugeSource, "swatch");
+    assert.deepEqual(structuredContent.gauge, parent_revision ? custom : reference);
     return result;
   };
   const saving = preview();
   await page.getByRole("status").filter({ hasText: "Berry" }).waitFor();
   const initial = await saving;
   const first = initial.structuredContent.revision;
+  assert.match(initial.content[0].text, /13 sc × 12 rows/);
+  const reopened = await call("get_assembly", { revision_id: first });
+  assert.deepEqual(reopened.structuredContent.gauge, reference);
   await page.getByText("Version 1 · Selected").waitFor();
   await page.getByRole("status").waitFor({ state: "hidden" });
   design.placements[1].center = [-0.5, 1.2, 0];
@@ -155,7 +163,8 @@ try {
   assert.match(await page.locator("article").innerText(), /R1\./);
   const selection = JSON.parse((await call("get_selection")).content[0].text);
   assert.equal(selection.parent_revision, first);
-  assert.equal(selection.gauge, undefined);
+  assert.deepEqual(selection.gauge, reference);
+  assert.match(await page.locator("article").innerText(), /13 sc × 12 rows/);
   assert.equal(selection.design.pieces[0].source.rough.hex, "#f16c76");
   assert.equal(selection.focused_placement, "Top");
   assert.equal(selection.design.placements[1].center[0], 0.5);
@@ -181,6 +190,8 @@ try {
   assert.equal(pinned.focused_placement, "Top");
   assert.deepEqual(errors, []);
   await checkWidget(browser, initial);
+  const pieceResult = await call("preview_pattern", { pattern });
+  assert.deepEqual(pieceResult.structuredContent.gauge, reference);
   console.log(
     "Passed activity, sidebar, zoom, 360° rotation in comparison, pieces and MCP widget, chat links, pinned version, PDF, reload, search and branch.",
   );
@@ -227,6 +238,7 @@ async function checkWidget(browser, result) {
   const widget = host.frameLocator("iframe");
   const canvas = widget.locator("canvas");
   await canvas.waitFor({ timeout: 5000 });
+  assert.match(await widget.locator("p").innerText(), /13 sc × 12 rows/);
   const original = await canvas.screenshot();
   await drag(host, canvas, -80, 100);
   assert.notDeepEqual(await canvas.screenshot(), original);

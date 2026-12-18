@@ -87,11 +87,7 @@ function applique(points,m,layer){
 export async function assemble(input,gauge,parent,progress) {
   const design=designSchema.parse(input);
   if(gauge)gaugeSchema.parse(gauge);
-  const settings=yarnSettings(gauge);
-  if(!gauge && design.guide?.targetGauge){
-    settings.gauge=design.guide.targetGauge;
-    settings.yarn.gaugeSource="target";
-  }
+  const settings=yarnSettings(gauge,design.guide?.targetGauge);
   if(design.pieces.some(p=>p.source?.rough)) design.draft=true;
   if(!design.draft && design.placements.some(p=>!p.join))throw new Error("Supply attachment instructions or mark the assembly as a draft.");
   if(parent) await load(parent);

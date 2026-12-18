@@ -19,7 +19,7 @@ export const patternSchema = z.strictObject({
   })).min(2).max(64),
   finish: z.string().min(1).max(2000)
 });
-export const gaugeSchema = z.strictObject({ measured: z.literal(true), stitchesPer4in: z.number().min(3).max(60), roundsPer4in: z.number().min(3).max(60) }).describe("Only a user-measured Parfait Plush swatch with a 5.5 mm hook. Omit when unknown.");
+export const gaugeSchema = z.strictObject({ measured: z.literal(true), stitchesPer4in: z.number().min(3).max(60), roundsPer4in: z.number().min(3).max(60) }).describe("Omit for the Studio reference swatch. Override only with a measured Parfait Plush swatch using a 5.5 mm hook.");
 
 export function compile(input) {
   const pattern=patternSchema.parse(input);

@@ -197,8 +197,8 @@ const post = { method: "POST", headers: { "X-Studio": "1" } };
             per skein
           </p>
           <p>
-            The label gauge uses a {{ kit.labelHookMm }} mm hook. For a closer size estimate, give ChatGPT the
-            stitches and rows in 4 inches of your own 5.5 mm swatch.
+            <strong>Default gauge · {{ kit.defaultGauge.stitchesPer4in }} sc × {{ kit.defaultGauge.roundsPer4in }} rows in 4 × 4 in</strong><br />
+            Measured with the {{ kit.hookMm }} mm hook. For a different fit, give ChatGPT your own swatch counts.
           </p>
           <h3>{{ palette().length }} solid shades</h3>
           <p class="muted">
@@ -442,7 +442,7 @@ const post = { method: "POST", headers: { "X-Studio": "1" } };
           <p class="muted">
             {{
               r.yarn.gaugeSource === "label"
-                ? "Size uses Premier’s 9 mm label gauge as a reference. Measure a 5.5 mm swatch for a closer estimate."
+                ? "This version uses the 9 mm label gauge. Ask ChatGPT for a new version with the same rounds and Studio’s default swatch to update the size."
                 : (r.yarn.gaugeSource === "target" ? "Unmeasured target per 4 in · " : "Swatch per 4 in · ") +
                   r.gauge?.stitchesPer4in +
                   " sc × " +
@@ -477,7 +477,7 @@ class Studio {
   yarn = signal<{
     name: string;
     hookMm: number;
-    labelHookMm: number;
+    defaultGauge: { stitchesPer4in: number; roundsPer4in: number };
     fiber: string;
     weight: string;
     skein: string;
@@ -647,7 +647,7 @@ class Studio {
       " in Crochet Studio. Call get_selection with revision_id " +
       v.id +
       (this.focus() ? " and placement " + JSON.stringify(this.focus()) : "") +
-      ". Use only Premier Parfait Plush (2186) in its actual solid shades with a 5.5 mm hook. Adapt any older yarn or hook choices and omit gauge unless measured with this setup. Use export_pattern for the official booklet. Use this exact revision as parent_revision when saving changes with " +
+      ". Use only Premier Parfait Plush (2186) in its actual solid shades with a 5.5 mm hook. Keep a saved measured gauge or use Studio’s default swatch for older label-based sizes. Use export_pattern for the official booklet. Use this exact revision as parent_revision when saving changes with " +
       (v.kind === "Assembly" ? "preview_assembly" : "preview_pattern") +
       ". My changes: "
     );

@@ -1,4 +1,6 @@
-Turn a plush or a single piece through 360° in both directions. Drag down to inspect the top, up to see the underside, or diagonally to check a seam. Rotate and Tilt also work in the ChatGPT preview. Both versions move together in Compare. Double-click the preview to reset.
+New designs use a measured reference swatch of **13 single crochets × 12 rows in 4 × 4 inches** with Premier Parfait Plush and a 5.5 mm hook. Studio uses it for size estimates, circumference checks and printed felt templates. Tell ChatGPT your own measured gauge to override it.
+
+Existing designs keep their saved measurements. To update an older label-based estimate, select **Continue in ChatGPT** and ask for a new version with the same rounds and Studio’s default swatch.
 
 **[Install on a Mac](https://github.com/nickkoul/crochet-studio#install-on-a-mac)** · [Example conversation](https://github.com/nickkoul/crochet-studio#example-conversation)
 

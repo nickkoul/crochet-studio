@@ -48,6 +48,8 @@ export const palette = colors.map(([name, value], i) => ({
 export const shade = z.enum(palette.map((c) => c.name));
 export const colorFor = (name) => palette.find((c) => c.name === name);
 export const labelGauge = { stitchesPer4in: 7, roundsPer4in: 8.5 };
+// Measured on a 4 × 4 inch single crochet swatch with the Studio hook.
+export const defaultGauge = { measured: true, stitchesPer4in: 13, roundsPer4in: 12 };
 export const yarn = {
   name: "Premier Parfait Plush",
   line: "2186",
@@ -55,6 +57,7 @@ export const yarn = {
   fiber: "100% polyester",
   skein: "200 g / 174 yd / 160 m",
   hookMm: 5.5,
+  defaultGauge,
   labelHookMm: 9,
   labelGauge,
   source: "https://www.premieryarns.com/products/parfplush",
@@ -62,11 +65,12 @@ export const yarn = {
 export const yarnInstructions =
   "Use a 5.5 mm hook with only Premier Parfait Plush 2186, #6 super bulky chenille, 200 g / 174 yd. Choose only these yarn colors: " +
   palette.map((c) => c.name).join(", ") +
-  ". Omit hex for yarn. Use felt or floss for very small details. Plan the stitch counts AND spacing for this thick yarn. The 9 mm label hook gives 7 sc and 8.5 rows per 4 inches. Treat this as a rough reference only, never as the 5.5 mm gauge. Omit gauge unless the user supplies a measured swatch in this yarn. Never carry over a different yarn's hook, gauge or dimensions. Recommend a firm test swatch for toys. Use get_yarn for shade numbers.";
-export function yarnSettings(input) {
-  const gauge = input ?? labelGauge;
-  const measured = !!input;
-  return { yarn: { ...yarn, gaugeSource: measured ? "swatch" : "label" }, gauge };
+  ". Omit hex for yarn. Use felt or floss for very small details. " +
+  `Plan stitch counts and spacing with Studio's measured 5.5 mm reference swatch: ${defaultGauge.stitchesPer4in} sc across and ${defaultGauge.roundsPer4in} rows high per 4 × 4 inches. ` +
+  "Use stitches for circumference and rows for height. Omit gauge and targetGauge to use this default. Preserve a project's custom measured gauge unless asked to change it. Only override gauge with an actual swatch in this yarn and hook. Never size from the 9 mm label gauge. Finished dimensions are estimates. Use get_yarn for shade numbers.";
+export function yarnSettings(input, target) {
+  const gauge = input ?? target ?? defaultGauge;
+  return { yarn: { ...yarn, gaugeSource: gauge.measured ? "swatch" : "target" }, gauge };
 }
 export const supplies = z
   .string()

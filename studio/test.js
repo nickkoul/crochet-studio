@@ -56,6 +56,7 @@ test("rough parts expand into count-checked, ordered stitch patterns", () => {
 import { palette, yarnSettings } from "./yarn.js";
 import { roundRows } from "./booklet.js";
 import { gaugeSchema } from "./pattern.js";
+import { measure } from "./revisions.js";
 
 test("standard Parfait Plush shades and swatches govern yarn and color changes", () => {
   assert.equal(palette.length, 35);
@@ -72,16 +73,24 @@ test("standard Parfait Plush shades and swatches govern yarn and color changes",
   }
 });
 import { roughPiece } from "./draft.js";
-test("label measurements cannot be silently reused as the working gauge", () => {
+test("the working swatch measures 13 stitches across and 12 rows high in four inches", () => {
   const { yarn, gauge } = yarnSettings();
   assert.equal(yarn.hookMm, 5.5);
   assert.equal(yarn.labelHookMm, 9);
-  assert.equal(yarn.gaugeSource, "label");
-  assert.equal(gaugeSchema.safeParse(gauge).success, false);
-  assert.equal(
-    yarnSettings({ measured: true, stitchesPer4in: 11, roundsPer4in: 12 }).yarn.gaugeSource,
-    "swatch",
-  );
+  assert.equal(yarn.gaugeSource, "swatch");
+  assert.equal(gaugeSchema.safeParse(yarn.labelGauge).success, false);
+  assert.deepEqual(gaugeSchema.parse(gauge), { measured: true, stitchesPer4in: 13, roundsPer4in: 12 });
+  const points = [{x: 0, y: 0, z: 0}, {x: 12, y: 11, z: 25}];
+  assert.deepEqual(measure(points, gauge), { width: 4, height: 4, depth: 8 });
+});
+test("an explicit measurement takes priority over a design target and the Studio default", () => {
+  const target = { stitchesPer4in: 10, roundsPer4in: 12 };
+  const measured = { measured: true, stitchesPer4in: 11, roundsPer4in: 15 };
+  assert.equal(yarnSettings(undefined, target).yarn.gaugeSource, "target");
+  assert.deepEqual(yarnSettings(undefined, target).gauge, target);
+  assert.equal(yarnSettings(measured, target).yarn.gaugeSource, "swatch");
+  assert.deepEqual(yarnSettings(measured, target).gauge, measured);
+  assert.equal(yarnSettings().gauge.stitchesPer4in, 13);
 });
 test("booklet ranges stop at notes and color changes, even at the same stitch count", () => {
   assert.deepEqual(

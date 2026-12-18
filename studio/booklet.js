@@ -149,7 +149,7 @@ export async function printBooklet(page, r, load) {
   const label = yarn?.gaugeSource === "label",
     target = yarn?.gaugeSource === "target";
   const gaugeText = gauge
-    ? `${gauge.stitchesPer4in} sc × ${gauge.roundsPer4in} rows per 4 in`
+    ? `${gauge.stitchesPer4in} sc × ${gauge.roundsPer4in} rows per 4 × 4 in`
     : "Gauge was not recorded.";
   const size = estimates
     ? [estimates.width, estimates.height, estimates.depth].join(" × ") + " in"
@@ -177,7 +177,7 @@ export async function printBooklet(page, r, load) {
     <div class="swatches">${swatches}</div>
     ${yarn ? '<p class="info">Shop by shade number. Swatches are approximate. Stitch totals exclude sewing and embroidery.</p>' : ""}
     </div><div><h2>Gauge & fit</h2>
-    <p>${target ? `<b>Target only · ${gaugeText}.</b> The size above assumes you meet this target. Your 5.5 mm gauge has not been measured.` : label ? `Use the <b>${yarn.hookMm} mm hook</b> for this plush. Premier’s label uses ${yarn.labelHookMm} mm (${gaugeText}). The reference above does not predict the finished size with your smaller hook.` : esc(gaugeText)}</p>
+    <p>${target ? `<b>Target only · ${gaugeText}.</b> The size above assumes you meet this target.` : label ? `Use the <b>${yarn.hookMm} mm hook</b> for this plush. Premier’s label uses ${yarn.labelHookMm} mm (${gaugeText}). The reference above does not predict the finished size with your smaller hook.` : yarn?.gaugeSource === "swatch" ? `<b>Swatch · ${esc(gaugeText)}.</b> Your tension and stuffing can change the finished size.` : esc(gaugeText)}</p>
     <p>Make a firm swatch in single crochet. Count stitches and rows across the middle 4 inches. Check that stuffing stays hidden when the fabric stretches.</p>
     ${label ? '<p class="info">For a better estimate, multiply the reference width and depth by 7 ÷ your stitch count, and height by 8.5 ÷ your row count.</p>' : ""}
     </div></div>`;
