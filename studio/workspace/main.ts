@@ -157,7 +157,7 @@ const post = { method: "POST", headers: { "X-Studio": "1" } };
   imports: [StitchView],
   template: ` <div class="shell" [class.hasPattern]="patternOpen()">
     <aside>
-      <div class="brand"><span>🧶</span>Crochet Studio</div>
+      <div class="brand"><img src="simply-unwound.png" width="36" height="36" alt="" />Crochet Studio</div>
       <input
         class="search"
         type="search"
@@ -306,7 +306,7 @@ const post = { method: "POST", headers: { "X-Studio": "1" } };
         </section>
       } @else {
         <div class="empty">
-          <span>🧶</span>
+          <img src="simply-unwound.png" width="96" height="96" alt="" />
           <h1>{{ ready() ? "Start with a design" : "Opening your library…" }}</h1>
           @if (ready()) {
             <p>Ask ChatGPT to preview a plush with Crochet Studio. Each saved version will appear here.</p>

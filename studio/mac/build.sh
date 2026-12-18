@@ -26,7 +26,7 @@ cp {assembly,draft,layout,library,model,pattern,revisions,server,workspace}.js p
 mkdir "$studio/CrochetPARADE"
 git -C CrochetPARADE archive HEAD | tar xf - -C "$studio/CrochetPARADE"
 node workspace/build.js
-cp workspace/{index.html,style.css,app.js*} "$studio/workspace/"
+cp workspace/{index.html,style.css,app.js*,simply-unwound.png} "$studio/workspace/"
 node_modules/.bin/esbuild widget.js --bundle --minify --format=esm --outfile="$studio/widget.bundle.js"
 npm ci --prefix "$studio" --omit=dev --ignore-scripts --no-audit --no-fund
 cat > "$resources/crochet-mcp" <<'SH'
@@ -36,7 +36,7 @@ exec ./node ./studio/server.js
 SH
 chmod +x "$resources/crochet-mcp"
 swiftc -O -target arm64-apple-macosx14.0 mac/Studio.swift -o "$contents/MacOS/Studio"
-swift mac/icon.swift build/Studio.iconset
+swift mac/icon.swift build/Studio.iconset workspace/simply-unwound.png
 iconutil -c icns build/Studio.iconset -o "$resources/Studio.icns"
 cat > "$contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -46,7 +46,7 @@ cat > "$contents/Info.plist" <<'PLIST'
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleExecutable</key><string>Studio</string>
 <key>CFBundleIconFile</key><string>Studio</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>CFBundleShortVersionString</key><string>0.2.0</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>

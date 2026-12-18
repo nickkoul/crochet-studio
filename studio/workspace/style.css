@@ -113,9 +113,6 @@ aside {
   color: var(--plum);
   padding: 21px 4px 8px;
 }
-.brand span {
-  font-size: 30px;
-}
 .search {
   background: #fffdfa;
   padding: 10px 12px;
@@ -354,8 +351,8 @@ article p {
   color: var(--muted);
   padding: 20px;
 }
-.empty span {
-  font-size: 60px;
+.empty img {
+  align-self: center;
 }
 .fresh,
 [role="alert"] {

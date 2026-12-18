@@ -29,9 +29,10 @@ async function refresh() {
 }
 
 const assets = new Map([
-  ["", "text/html"],
-  ["app.js", "text/javascript"],
-  ["style.css", "text/css"],
+  ["", "text/html; charset=utf-8"],
+  ["app.js", "text/javascript; charset=utf-8"],
+  ["style.css", "text/css; charset=utf-8"],
+  ["simply-unwound.png", "image/png"],
 ]);
 const server = createServer(async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -56,7 +57,7 @@ const server = createServer(async (req, res) => {
       return send(
         200,
         await readFile(new URL("./workspace/" + file, import.meta.url)),
-        assets.get(path) + "; charset=utf-8",
+        assets.get(path),
       );
     }
     if (req.method === "GET" && path === "library") {
