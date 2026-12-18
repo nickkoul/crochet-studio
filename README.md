@@ -6,10 +6,16 @@ Design a plush in ChatGPT and keep Crochet Studio open beside it. The Mac app sh
 
 1. Unzip **Crochet Studio.zip** and move **Crochet Studio.app** to Applications. Drag the app to the Dock to keep it handy. This build requires Apple silicon, macOS 14 or later and Google Chrome for new layouts and PDFs. It includes Node and is locally signed, without Apple notarization.
 2. Open the app. For a new setup, choose **Crochet Studio → Connect ChatGPT… → Copy Command**. In a ChatGPT client that supports local MCP, add a stdio server named `crochet-studio`, paste the command and leave arguments empty. If the development server is already configured on this Mac, keep it and restart the client to refresh the tools.
-3. Start a chat and try “Use Crochet Studio to preview a round blue plush with a cream belly and two raised arms in Parfait Plush.” Each saved preview appears in the library. Select **Plushes** to hide individual pieces.
-4. Drag the preview to rotate. Choose **Compare** and click an older thumbnail to compare it with the selection. Choose **Done comparing** before changing which version to edit. Use **Whole plush** to focus on an individual piece.
-5. Ask “Use my Crochet Studio selection. Raise just this arm and keep everything else the same.” The agent should call `get_selection` and pass the selected revision as `parent_revision` for the new preview. The original stays available. The selection is shared across chats on this Mac.
-6. **Pattern** shows the selected version's instructions. **Export PDF** opens that version in the default PDF viewer for saving or printing. Check provisional attachments and draft details before crocheting.
+3. Start a chat and try “Use Crochet Studio to preview a round blue plush with a cream belly and two raised arms in Parfait Plush.” The status bar appears when the preview tool starts work. It shows the current piece while rendering. ChatGPT's thinking time, generated illustrations and approval waits are outside this indicator. Wait for the new version before reviewing it.
+4. The sidebar lists plushes. Hide or show it with the button beside the design title. **Pieces** lets you choose a single part of the current plush. **Whole plush** restores the assembly. Separate one-piece saves are under **Standalone patterns**.
+5. Drag to rotate, use **−** or **+** to zoom and click the percentage to reset the view. Choose **Compare** and click an older thumbnail to compare it with the selection. Choose **Done comparing** before changing which version to edit.
+6. **Pattern** shows the selected piece's rounds and assembly notes or the whole design's instructions. **Export PDF** or **Full PDF** opens the complete version in the default PDF viewer. Check provisional attachments and draft details before crocheting.
+
+### Return to an older version
+
+Select its thumbnail, then choose **Continue in ChatGPT**. For a fresh iteration, **New chat with this version** opens a draft prompt with the exact revision ID and optional piece. Add a change such as “Raise just this arm and keep everything else the same” and send it. The agent uses `get_selection` with that ID and saves the preview with the original as its parent. This still works if the current selection changes before you send the prompt.
+
+To keep the original discussion handy, open it in ChatGPT desktop and press **⌘⌥L**. Under **Link an existing chat**, paste the local deep link and choose **Link chat**. The link is saved locally for the project across versions. **Copy prompt & open linked chat** puts the version prompt on the clipboard for you to paste. **Unlink** removes only the local shortcut. ChatGPT's [desktop commands](https://learn.chatgpt.com/docs/app/commands) cover the supported links.
 
 Closing the window or quitting stops the workspace. ChatGPT runs its MCP server separately and can still save previews while the window is closed. **Open in Browser** works on the same Mac while the app is running. Each Mac has its own library. The ZIP contains no personal designs and there is no phone sync.
 

@@ -7,6 +7,7 @@ type Entry = {
   date: string;
   title: string;
   kind: string;
+  count?: number;
   project: string;
   piece: string;
   draft: boolean;
@@ -14,7 +15,7 @@ type Entry = {
 };
 type Stitch = { x: number; y: number; z: number; color: string; size?: number; detail?: boolean };
 type Revision = {
-  ranges: { name: string; start: number; end: number }[];
+  ranges: { name: string; start: number; end: number; lines: string[] }[];
   revision: string;
   points: Stitch[];
   lines: string[];
@@ -27,7 +28,7 @@ type Revision = {
     attribution?: string;
     yarns: { name: string; hex: string }[];
   };
-  design?: { placements: { name: string }[] };
+  design?: { placements: { name: string; join?: string; marks: { instruction: string }[] }[] };
   estimates?: { width: number; height: number; depth: number };
 };
 const records = new Map<string, Promise<Revision>>();
@@ -59,7 +60,7 @@ class StitchView implements OnChanges {
   @Input() mini = false;
   @Input() extent = 0;
   @Input() focus = "";
-  ranges: Revision["ranges"] = [];
+  record?: Revision;
   canvas!: HTMLCanvasElement;
   observer: ResizeObserver;
   points: Stitch[] = [];
@@ -78,18 +79,19 @@ class StitchView implements OnChanges {
   }
   async ngOnChanges(changes: any) {
     if (changes.id) {
+      this.record = undefined;
       this.points = [];
       this.paint();
       const id = this.id;
       try {
         const record = await read(id);
         if (id !== this.id) return;
-        this.points = record.points;
-        this.ranges = record.ranges;
+        this.record = record;
       } catch {
         return;
       }
     }
+    if (this.record && (changes.id || changes.focus)) this.points = viewPoints(this.record, this.focus);
     this.paint();
   }
   paint() {
@@ -100,25 +102,31 @@ class StitchView implements OnChanges {
     const ratio = Math.min(devicePixelRatio, 2);
     this.canvas.width = width * ratio;
     this.canvas.height = height * ratio;
-    if (!this.points.length) return;
     const ctx = this.canvas.getContext("2d")!;
+    if (!this.points.length) {
+      if (this.record && this.focus) {
+        ctx.scale(ratio, ratio);
+        ctx.textAlign = "center";
+        ctx.font = "14px system-ui";
+        ctx.fillStyle = "#756a71";
+        ctx.fillText("Piece absent in this version", width / 2, height / 2, width - 10);
+      }
+      return;
+    }
     const theta = (this.angle * Math.PI) / 180,
       cos = Math.cos(theta),
       sin = Math.sin(theta);
-    const range = this.ranges.find((r) => r.name === this.focus);
     const sorted = this.points
-      .map((p, i) => ({
+      .map((p) => ({
         ...p,
         x: p.x * cos - p.z * sin,
         z: p.z * cos + p.x * sin,
-        dim: range && (i < range.start || i >= range.end),
       }))
-      .sort((a, b) => Number(b.dim) - Number(a.dim) || a.z - b.z);
+      .sort((a, b) => a.z - b.z);
     const radius = this.extent || modelRadius(this.points);
     const scale = (Math.min(width, height) * (this.mini ? 0.475 : 0.437) * this.zoom) / radius;
     ctx.setTransform(scale * ratio, 0, 0, -scale * ratio, (width * ratio) / 2, (height * ratio) / 2);
     for (const p of sorted) {
-      ctx.globalAlpha = p.dim ? 0.035 : 1;
       const r = p.size ?? 0.72;
       ctx.beginPath();
       ctx.ellipse(p.x, p.y, r, p.detail ? r : r * 0.93, 0, 0, Math.PI * 2);
@@ -145,6 +153,22 @@ class StitchView implements OnChanges {
     }
   }
 }
+function viewPoints(record: Revision, focus: string) {
+  if (!focus) return record.points;
+  const range = record.ranges.find((p) => p.name === focus);
+  if (!range) return [];
+  const points = record.points.slice(range.start, range.end);
+  const [x, y, z] = (["x", "y", "z"] as const).map((axis) => {
+    let min = Infinity,
+      max = -Infinity;
+    for (const p of points) {
+      min = Math.min(min, p[axis]);
+      max = Math.max(max, p[axis]);
+    }
+    return (min + max) / 2;
+  });
+  return points.map((p) => ({ ...p, x: p.x - x, y: p.y - y, z: p.z - z }));
+}
 function modelRadius(points: Stitch[]) {
   return points.reduce((radius, p) => Math.max(radius, Math.hypot(p.x, p.z) + 0.75, Math.abs(p.y) + 0.75), 1);
 }
@@ -156,40 +180,82 @@ const post = { method: "POST", headers: { "X-Studio": "1" } };
   selector: "studio-app",
   imports: [StitchView],
   template: ` <div class="shell" [class.hasPattern]="patternOpen()">
-    <aside>
+    <aside [hidden]="sidebarHidden() && !!current()" id="projects">
       <div class="brand"><img src="simply-unwound.png" width="36" height="36" alt="" />Crochet Studio</div>
       <input
         class="search"
         type="search"
-        placeholder="Search designs"
-        aria-label="Search designs"
+        placeholder="Search plushes"
+        aria-label="Search plushes"
         (input)="query.set($any($event.target).value)"
       />
-      <nav aria-label="Library filter">
-        @for (f of ["All", "Plushes", "Pieces"]; track f) {
-          <button [class.active]="filter() === f" (click)="filter.set(f)">{{ f }}</button>
-        }
-      </nav>
+      <h2 class="libraryLabel">Plushes</h2>
       <div class="projects">
         @for (item of projects(); track item.project) {
           <button class="project" [class.chosen]="current()?.project === item.project" (click)="choose(item)">
             <stitch-view [id]="item.id" [mini]="true" />
             <span
               ><b>{{ item.title }}</b
-              ><small>{{ stamp(item) }} · {{ item.kind }}</small></span
+              ><small>{{ stamp(item) }} · {{ item.count }} pieces</small></span
             >
           </button>
         } @empty {
-          <p class="muted">{{ items().length ? "No matches" : "Your designs will appear here." }}</p>
+          <p class="muted">{{ query() ? "No matches" : "Your plushes will appear here." }}</p>
         }
       </div>
+      @if (standalone().length) {
+        <select
+          class="standalone"
+          aria-label="Standalone patterns"
+          (change)="openStandalone($any($event.target))"
+        >
+          <option value="">Standalone patterns</option>
+          @for (item of standalone(); track item.id) {
+            <option [value]="item.id">{{ item.title }} · {{ item.piece }}</option>
+          }
+        </select>
+      }
       <footer>
         <i [class.offline]="!online()"></i>{{ online() ? "Connected on this Mac" : "Reconnecting…" }}
       </footer>
     </aside>
     <main>
+      @if (online() && jobs().length) {
+        <div class="progress" role="status" [class.failure]="jobs()[0].failed">
+          @if (!jobs()[0].failed) {
+            <span class="spinner"></span>
+          }
+          <strong>{{ jobs()[0].title }}</strong> · {{ jobs()[0].step }}
+          @if (jobs().length > 1) {
+            <small>+ {{ jobs().length - 1 }} more</small>
+          }
+        </div>
+      } @else if (ready() && !online()) {
+        <div class="progress" role="status">Reconnecting to Crochet Studio…</div>
+      }
       @if (current(); as entry) {
         <header>
+          <button
+            class="sidebarToggle"
+            aria-controls="projects"
+            [attr.aria-expanded]="!sidebarHidden()"
+            [title]="sidebarHidden() ? 'Show projects' : 'Hide projects'"
+            [attr.aria-label]="sidebarHidden() ? 'Show projects' : 'Hide projects'"
+            (click)="toggleSidebar()"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <rect x="1.5" y="3" width="17" height="14" rx="3" />
+              <path d="M8 3v14" />
+            </svg>
+          </button>
           <div class="titles">
             <h1>{{ entry.title }}</h1>
             <small
@@ -208,9 +274,9 @@ const post = { method: "POST", headers: { "X-Studio": "1" } };
                 {{ other() ? "Done comparing" : "Compare" }}
               </button>
             }
-            <button (click)="patternOpen.set(!patternOpen())" [class.active]="patternOpen()">Pattern</button>
+            <button (click)="togglePattern()" [class.active]="patternOpen()">Pattern</button>
             <button class="primary" (click)="print()" [disabled]="printing()">
-              {{ printing() ? "Preparing…" : "Export PDF" }}
+              {{ printing() ? "Preparing…" : focus() ? "Full PDF" : "Export PDF" }}
             </button>
           </div>
         </header>
@@ -254,20 +320,25 @@ const post = { method: "POST", headers: { "X-Studio": "1" } };
         </div>
         <div class="tools">
           @if (detail()?.ranges?.length) {
-            <select aria-label="Focus on a piece" (change)="focusOn($any($event.target).value)">
-              <option value="">Whole plush</option>
-              @for (part of detail()?.ranges; track part.name) {
-                <option [value]="part.name" [selected]="focus() === part.name">{{ part.name }}</option>
-              }
-            </select>
+            <nav aria-label="Preview mode">
+              <button [class.active]="!focus()" (click)="focusOn('')">Whole plush</button>
+              <button [class.active]="focus()" (click)="showPieces()">Pieces</button>
+            </nav>
+            @if (focus()) {
+              <select aria-label="Focus on a piece" (change)="focusOn($any($event.target).value)">
+                @for (part of detail()?.ranges; track part.name) {
+                  <option [value]="part.name" [selected]="focus() === part.name">{{ part.name }}</option>
+                }
+              </select>
+            }
           }
-          @if (detail()?.estimates || !detail()?.ranges?.length) {
+          @if (!focus() && (detail()?.estimates || !detail()?.ranges?.length)) {
             <span class="dimension">{{ dimensions() }}</span>
           }
           <div class="controls">
-            <button aria-label="Zoom out" (click)="zoom.set(Math.max(0.45, zoom() - 0.2))">−</button>
+            <button aria-label="Zoom out" [disabled]="percent() <= 40" (click)="adjustZoom(-20)">−</button>
             <button (click)="reset()" title="Reset view">{{ percent() }}%</button>
-            <button aria-label="Zoom in" (click)="zoom.set(Math.min(3, zoom() + 0.2))">+</button>
+            <button aria-label="Zoom in" [disabled]="percent() >= 300" (click)="adjustZoom(20)">+</button>
           </div>
           <label
             >Rotate
@@ -282,11 +353,10 @@ const post = { method: "POST", headers: { "X-Studio": "1" } };
         <section class="history">
           <div class="historyTitle">
             <h2>Versions</h2>
-            <small>{{
-              other()
-                ? "Choose another version to compare with the selected one"
-                : "Select a version to continue in ChatGPT"
-            }}</small>
+            @if (other()) {
+              <small>Choose a version to compare</small>
+            }
+            <button class="chatButton" (click)="openChatOptions(dialog)">Continue in ChatGPT ↗</button>
           </div>
           <div class="strip">
             @for (v of history(); track v.id) {
@@ -304,6 +374,40 @@ const post = { method: "POST", headers: { "X-Studio": "1" } };
             }
           </div>
         </section>
+        <dialog #dialog aria-labelledby="chatTitle" (close)="chatOpen.set(false)">
+          <div class="historyTitle">
+            <h2 id="chatTitle">Continue in ChatGPT</h2>
+            <button aria-label="Close chat options" (click)="dialog.close()">×</button>
+          </div>
+          <p>
+            <strong>{{ entry.title }} · Version {{ version(entry) }}</strong
+            >{{ focus() ? " · " + focus() : "" }}
+          </p>
+          <p>Start with this exact version. Add your changes in ChatGPT before sending.</p>
+          <button class="primary" (click)="launchChat(false, dialog)">New chat with this version ↗</button>
+          @if (thread()) {
+            <hr />
+            <p>
+              Return to this plush’s linked conversation. Paste the copied prompt there to use this version.
+            </p>
+            <button (click)="launchChat(true, dialog)">Copy prompt &amp; open linked chat ↗</button>
+            <button class="unlink" (click)="setThread('')">Unlink</button>
+          } @else {
+            <details>
+              <summary>Link an existing chat to this plush</summary>
+              <p>In the ChatGPT desktop app, open the conversation and press ⌘⌥L to copy its deep link.</p>
+              <input class="search" #link placeholder="codex://threads/…" aria-label="Chat deep link" />
+              <button (click)="setThread(link.value.trim())" [disabled]="loadingChat()">Link chat</button>
+            </details>
+          }
+          <details>
+            <summary>View or copy prompt</summary>
+            <textarea readonly [value]="prompt()" (click)="$any($event.target).select()"></textarea>
+          </details>
+          @if (chatError()) {
+            <p role="alert">{{ chatError() }}</p>
+          }
+        </dialog>
       } @else {
         <div class="empty">
           <img src="simply-unwound.png" width="96" height="96" alt="" />
@@ -332,12 +436,12 @@ const post = { method: "POST", headers: { "X-Studio": "1" } };
         @for (y of r.pattern.yarns; track y.name) {
           <span class="swatch"><i [style.background]="y.hex"></i>{{ y.name }}</span>
         }
-        <h3>{{ r.pattern.piece }}</h3>
-        @for (line of r.lines; track $index) {
+        <h3>{{ focus() || r.pattern.piece }}</h3>
+        @for (line of pieceLines(r); track $index) {
           <p>{{ line }}</p>
         }
         <h3>Finishing</h3>
-        <p>{{ r.pattern.finish }}</p>
+        <p>{{ finishing(r) }}</p>
         @for (note of r.warnings; track note) {
           <p class="muted">{{ note }}</p>
         }
@@ -355,7 +459,13 @@ class Studio {
   sharedRadius = signal(0);
   error = signal("");
   query = signal("");
-  filter = signal("All");
+  collapsed = signal(false);
+  narrow = signal(innerWidth <= 1180);
+  jobs = signal<{ title: string; step: string; failed: boolean }[]>([]);
+  chatOpen = signal(false);
+  thread = signal("");
+  chatError = signal("");
+  loadingChat = signal(false);
   online = signal(false);
   printing = signal(false);
   patternOpen = signal(false);
@@ -368,16 +478,21 @@ class Studio {
   selection = Promise.resolve();
 
   async ngOnInit() {
+    window.addEventListener("resize", () => this.narrow.set(innerWidth <= 1180));
     try {
       const response = await fetch("library");
       const { items, selected, focus } = await response.json();
       this.items.set(items);
-      const initial = items.find((v: Entry) => v.id === selected) ?? items[0];
+      const initial =
+        items.find((v: Entry) => v.id === selected) ??
+        items.find((v: Entry) => v.kind === "Assembly") ??
+        items[0];
       if (initial) {
         this.choose(initial, focus);
         this.fresh.set(initial.id !== items[0].id && items[0].parent === initial.id);
       }
       const stream = new EventSource("events");
+      stream.addEventListener("activity", (event) => this.jobs.set(JSON.parse(event.data)));
       stream.onopen = () => this.online.set(true);
       stream.onerror = () => this.online.set(false);
       stream.onmessage = (event) => {
@@ -396,7 +511,9 @@ class Studio {
         if (next[0].id === previous[0]?.id) return;
         if (
           !this.other() &&
+          !this.chatOpen() &&
           !this.patternOpen() &&
+          (next[0].kind === "Assembly" || this.current()?.kind !== "Assembly") &&
           (this.current()?.id === previous[0]?.id || this.current()?.id === next[0].parent)
         ) {
           this.choose(next[0]);
@@ -407,16 +524,113 @@ class Studio {
     }
     this.ready.set(true);
   }
-  projects() {
+  projects(kind = "Assembly") {
     const seen = new Set<string>();
     return this.items().filter((v) => {
-      if (seen.has(v.project)) return false;
+      if (v.kind !== kind || seen.has(v.project)) return false;
       seen.add(v.project);
-      return (
-        (this.filter() === "All" || v.kind === (this.filter() === "Pieces" ? "Piece" : "Assembly")) &&
-        (v.title + " " + v.piece).toLowerCase().includes(this.query().toLowerCase())
-      );
+      return kind === "Piece" || v.title.toLowerCase().includes(this.query().toLowerCase());
     });
+  }
+  standalone() {
+    return this.projects("Piece");
+  }
+  openStandalone(select: HTMLSelectElement) {
+    const entry = this.items().find((v) => v.id === select.value);
+    if (entry) this.choose(entry);
+    select.value = "";
+  }
+  sidebarHidden() {
+    return this.collapsed() || (this.patternOpen() && this.narrow());
+  }
+  toggleSidebar() {
+    this.collapsed.set(!this.sidebarHidden());
+    if (this.narrow()) this.patternOpen.set(false);
+  }
+  togglePattern() {
+    this.patternOpen.set(!this.patternOpen());
+  }
+  adjustZoom(by: number) {
+    this.zoom.set(Math.max(40, Math.min(300, this.percent() + by)) / 100);
+  }
+  showPieces() {
+    const first = this.detail()?.ranges[0];
+    if (first && !this.focus()) this.focusOn(first.name);
+  }
+  pieceLines(r: Revision) {
+    return r.ranges.find((p) => p.name === this.focus())?.lines ?? r.lines;
+  }
+  finishing(r: Revision) {
+    const p = r.design?.placements.find((p) => p.name === this.focus());
+    return p
+      ? [p.join ?? "Attachment provisional.", ...(p.marks ?? []).map((m) => m.instruction)].join("\n")
+      : r.pattern.finish;
+  }
+  async openChatOptions(dialog: HTMLDialogElement) {
+    const id = this.current()!.id;
+    this.chatOpen.set(true);
+    this.chatError.set("");
+    this.thread.set("");
+    this.loadingChat.set(true);
+    dialog.showModal();
+    try {
+      const res = await fetch("chat/" + id);
+      if (!res.ok) throw Error();
+      const thread = await res.json();
+      if (this.current()?.id === id) this.thread.set(thread ?? "");
+    } catch {
+      this.chatError.set("Couldn’t check for a linked conversation.");
+    } finally {
+      this.loadingChat.set(false);
+    }
+  }
+  async setThread(link: string) {
+    const match = /^codex:\/\/threads\/([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})\/?$/i.exec(link);
+    if (!match && !this.thread()) {
+      this.chatError.set("Use the local chat deep link copied with ⌘⌥L.");
+      return;
+    }
+    this.chatError.set("");
+    const thread = match?.[1] ?? "";
+    try {
+      const res = await fetch("chat/" + this.current()!.id + "?thread=" + thread, post);
+      if (!res.ok) throw Error();
+      this.thread.set(thread);
+    } catch {
+      this.chatError.set("Couldn’t update the linked chat.");
+    }
+  }
+  prompt() {
+    const v = this.current()!;
+    return (
+      "Continue " +
+      JSON.stringify(v.title) +
+      " from version " +
+      this.version(v) +
+      " in Crochet Studio. Call get_selection with revision_id " +
+      v.id +
+      (this.focus() ? " and placement " + JSON.stringify(this.focus()) : "") +
+      ". Use this exact revision as parent_revision when saving changes with " +
+      (v.kind === "Assembly" ? "preview_assembly" : "preview_pattern") +
+      ". My changes: "
+    );
+  }
+  async launchChat(existing: boolean, dialog: HTMLDialogElement) {
+    const prompt = this.prompt();
+    const url = "codex://threads/" + (existing ? this.thread() : "new?prompt=" + encodeURIComponent(prompt));
+    const native = (window as any).webkit?.messageHandlers?.chat;
+    if (native) {
+      native.postMessage(existing ? { url, copy: prompt } : { url });
+      dialog.close();
+      return;
+    }
+    try {
+      if (existing) await navigator.clipboard.writeText(prompt);
+      location.href = url;
+      dialog.close();
+    } catch {
+      this.chatError.set("Copy the prompt below and paste it in ChatGPT.");
+    }
   }
   history() {
     return this.items().filter((v) => v.project === this.current()?.project);
@@ -459,7 +673,10 @@ class Studio {
   }
   focusOn(name: string) {
     const v = this.current()!;
+    if (this.focus() !== name) this.reset();
     this.focus.set(name);
+    const other = this.other();
+    if (other) this.pair(other);
     this.selection = this.selection
       .then(async () => {
         if (this.current()?.id !== v.id) return;
@@ -486,7 +703,9 @@ class Studio {
     const selected = this.current()!;
     const [a, b] = await Promise.all([read(v.id), read(selected.id)]);
     if (this.other()?.id === v.id)
-      this.sharedRadius.set(Math.max(modelRadius(a.points), modelRadius(b.points)));
+      this.sharedRadius.set(
+        Math.max(modelRadius(viewPoints(a, this.focus())), modelRadius(viewPoints(b, this.focus()))),
+      );
   }
   begin(e: PointerEvent) {
     this.held = true;

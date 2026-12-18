@@ -67,13 +67,14 @@ function applique(points,m,layer){
   return out;
 }
 
-export async function assemble(input,gauge,parent) {
+export async function assemble(input,gauge,parent,progress) {
   const design=designSchema.parse(input);
   if(design.pieces.some(p=>p.source?.rough)) design.draft=true;
   if(!design.draft && design.placements.some(p=>!p.join))throw new Error("Supply attachment instructions or mark the assembly as a draft.");
   if(parent) await load(parent);
   const pieces=new Map(), points=[],lines=[],warnings=new Set(),materials=new Set(),yarns=new Map(),credits=new Set();
   for(const {key,source} of design.pieces){
+    await progress?.(`Rendering ${key} (${pieces.size+1} of ${design.pieces.length})`);
     if(pieces.has(key))throw new Error("Duplicate piece key: "+key);
     const count=design.placements.filter(p=>p.piece===key).length;
     if(!count)throw new Error("Place each piece: "+key);
@@ -85,6 +86,7 @@ export async function assemble(input,gauge,parent) {
     lines.push(`${r.pattern.piece} · make ${count}`,...r.lines,r.pattern.finish);
     for(const w of r.warnings)warnings.add(w);
   }
+  await progress?.("Assembling the plush");
   const placed=new Map();
   let unit;
   for(const p of design.placements){

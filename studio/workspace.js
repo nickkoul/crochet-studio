@@ -1,25 +1,40 @@
 import { createServer } from "node:http";
+import { watch } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
-import { createLibrary, selectRevision, selectedRevision, placementRanges } from "./library.js";
+import {
+  createLibrary,
+  selectRevision,
+  selectedRevision,
+  placementRanges,
+  projectChat,
+  linkChat,
+} from "./library.js";
+import { jobs, activeJobs } from "./activity.js";
 import { exportPdf, load, store } from "./revisions.js";
 
-await mkdir(store, { recursive: true });
+await mkdir(jobs, { recursive: true });
 const list = createLibrary();
 const clients = new Set();
 const key = randomBytes(24).toString("hex");
 let origin;
 let snapshot = "[]";
+let activity = "[]";
 let indexing = false;
 
 async function refresh() {
   if (indexing) return;
   indexing = true;
   try {
+    const busy = JSON.stringify(await activeJobs());
     const data = JSON.stringify(await list());
     if (data !== snapshot) {
       snapshot = data;
       for (const client of clients) client.write("data: " + snapshot + "\n\n");
+    }
+    if (busy !== activity) {
+      activity = busy;
+      for (const client of clients) client.write("event: activity\ndata: " + activity + "\n\n");
     }
   } catch (error) {
     console.error(error);
@@ -54,11 +69,7 @@ const server = createServer(async (req, res) => {
   try {
     if (req.method === "GET" && assets.has(path)) {
       const file = path || "index.html";
-      return send(
-        200,
-        await readFile(new URL("./workspace/" + file, import.meta.url)),
-        assets.get(path),
-      );
+      return send(200, await readFile(new URL("./workspace/" + file, import.meta.url)), assets.get(path));
     }
     if (req.method === "GET" && path === "library") {
       await refresh();
@@ -70,11 +81,21 @@ const server = createServer(async (req, res) => {
       clients.add(res);
       res.on("close", () => clients.delete(res));
       res.write("data: " + snapshot + "\n\n");
+      res.write("event: activity\ndata: " + activity + "\n\n");
       return;
     }
-    const match = /^(revision|select|pdf)\/([a-f0-9-]{36})$/.exec(path);
+    const match = /^(revision|select|pdf|chat)\/([a-f0-9-]{36})$/.exec(path);
     if (!match) return send(404, "Unknown route");
     const [, action, id] = match;
+    if (action === "chat") {
+      const entry = JSON.parse(snapshot).find((item) => item.id === id);
+      if (!entry) return send(404, "Unknown project");
+      if (req.method === "GET") return send(200, await projectChat(entry.project));
+      if (req.method !== "POST" || req.headers["x-studio"] !== "1" || !url.searchParams.has("thread"))
+        return send(405, "Invalid request");
+      await linkChat(entry.project, url.searchParams.get("thread"));
+      return send(200, true);
+    }
     if (req.method === "GET" && action === "revision") {
       const record = await load(id);
       return send(200, { ...record, ranges: await placementRanges(record) });
@@ -99,9 +120,12 @@ const server = createServer(async (req, res) => {
   }
 });
 await refresh();
+watch(jobs, { persistent: false }, () => {
+  if (clients.size) void refresh();
+});
 setInterval(() => {
   if (clients.size) void refresh();
-}, 1200).unref();
+}, 750).unref();
 server.listen(0, "127.0.0.1", () => {
   origin = "http://127.0.0.1:" + server.address().port;
   console.log(origin + "/" + key + "/");

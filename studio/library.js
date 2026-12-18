@@ -1,10 +1,34 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { load, store } from "./revisions.js";
 import { draftPattern } from "./draft.js";
 
 const selection = join(store, ".selection.json");
+
+// Chat links are local project preferences. Linking a chat never rewrites a pattern.
+function chatPath(project) {
+  const key = createHash("sha256").update(project).digest("hex");
+  return join(store, ".chat-" + key);
+}
+
+export async function projectChat(project) {
+  try {
+    return await readFile(chatPath(project), "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+export async function linkChat(project, thread) {
+  const path = chatPath(project);
+  if (!thread) return rm(path, { force: true });
+  if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(thread)) throw Error("Invalid local chat ID");
+  const temp = path + randomUUID();
+  await writeFile(temp, thread);
+  await rename(temp, path);
+}
 
 export async function selectedRevision() {
   try {
@@ -34,25 +58,33 @@ export async function selectRevision(revision, focus) {
 export async function placementRanges(record) {
   if (!record.design) return [];
   const counts = new Map();
+  const instructions = new Map();
+  let line = 0;
   for (const { key, source } of record.design.pieces) {
+    let pattern;
     if (typeof source === "string") {
       const piece = await load(source).catch(() => null);
       if (!piece) return [];
       counts.set(key, piece.points.length);
+      pattern = piece.pattern;
     } else {
-      const pattern = source.rough ? draftPattern(key, source.rough) : source;
+      pattern = source.rough ? draftPattern(key, source.rough) : source;
       counts.set(
         key,
         pattern.rounds.reduce((n, r) => n + r.stitches, 0),
       );
     }
+    // The assembly's saved lines include the make count, rounds, timed notes and finish.
+    const end = line + 2 + (pattern.rounds ?? []).reduce((n, r) => n + 1 + Number(!!r.after), 0);
+    if (record.lines) instructions.set(key, record.lines.slice(line, end));
+    line = end;
   }
   let offset = 0;
   const ranges = record.design.placements.map(({ piece, name }) => {
     const start = offset;
     offset += counts.get(piece);
     while (record.points[offset]?.detail) offset++;
-    return { name, start, end: offset };
+    return { name, start, end: offset, ...(record.lines ? { lines: instructions.get(piece) } : {}) };
   });
   return offset === record.points.length ? ranges : [];
 }
@@ -75,6 +107,7 @@ export function createLibrary() {
           id,
           title,
           kind,
+          count: r.design?.placements.length,
           parent: r.parent,
           draft: !!r.design?.draft,
           date: r.createdAt || file.mtime.toISOString(),

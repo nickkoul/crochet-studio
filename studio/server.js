@@ -1,4 +1,5 @@
 import { selectedRevision } from "./library.js";
+import { withActivity } from "./activity.js";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -22,25 +23,27 @@ server.registerTool("validate_pattern",{description:"Check ordered rounds and ex
   return {...output(["Stitch counts validated. No preview created or saved. For a whole plush call preview_assembly with all the pieces. For a single piece use preview_pattern.",...lines,...warnings].join("\n")),structuredContent:{validated:true,saved:false}};
 }));
 server.registerTool("preview_pattern",{description:"Save and show the actual stitch layout for a top-down piece. Supply gauge for approximate dimensions in inches.",annotations:{readOnlyHint:false,destructiveHint:false,openWorldHint:false},inputSchema:{pattern:patternSchema,gauge:gaugeSchema.optional(),parent_revision:z.uuid().optional()},_meta:{ui:{resourceUri:uri},"openai/outputTemplate":uri}},handle(async({pattern,gauge,parent_revision})=>{
-  const {points,revision,lines,warnings,estimates}=await preview(pattern,gauge,parent_revision);
+  const {points,revision,lines,warnings,estimates}=await withActivity(pattern.title,()=>preview(pattern,gauge,parent_revision));
   return {...output(`Saved ${pattern.title} to the Crochet Studio library. Revision ${revision}.\n${warnings.join("\n")}`),structuredContent:{saved:true,revision,title:pattern.title,lines,warnings,estimates},_meta:{points}};
 }));
 server.registerTool("preview_assembly",{description:"Show the first rough assembled design immediately and refresh it on every visual edit. For rough parts use source.rough with shape, yarn, hex and widest stitch count. Supply stitch-level pieces inline or reuse saved piece revision IDs, place every copy, and describe visible sewn or embroidered details. Save one assembled revision for later edits or PDF export.",annotations:{readOnlyHint:false,destructiveHint:false,openWorldHint:false},inputSchema:{design:designSchema,gauge:gaugeSchema.optional(),parent_revision:z.uuid().optional()},_meta:{ui:{resourceUri:uri},"openai/outputTemplate":uri}},handle(async({design,gauge,parent_revision})=>{
-  const {points,revision,lines,warnings,estimates,pattern}=await assemble(design,gauge,parent_revision);
+  const {points,revision,lines,warnings,estimates,pattern}=await withActivity(design.title,progress=>assemble(design,gauge,parent_revision,progress));
   return {...output(`Saved ${design.title} as an assembly in the Crochet Studio library. Revision ${revision}.`),structuredContent:{saved:true,revision,title:pattern.title,lines:[...lines,pattern.finish],warnings,estimates},_meta:{points}};
 }));
 server.registerTool("get_selection", {
-  description:"Read the revision currently selected in Crochet Studio. Use this for requests like ‘change the one I selected’. Return edits as new previews with this parent_revision.",
+  description:"Read the selected Crochet Studio version, or the exact revision_id from a chat link. Supply placement for edits to a named part. Use the returned parent_revision on the next preview.",
   annotations:{readOnlyHint:true,openWorldHint:false},
-  inputSchema:{}
-},handle(async()=>{
-  const current=await selectedRevision();
+  inputSchema:{revision_id:z.uuid().optional(),placement:z.string().min(1).max(180).optional()}
+},handle(async({revision_id,placement:requested})=>{
+  const current=revision_id?await load(revision_id):await selectedRevision();
   if(!current) return output("Select a saved design in the Crochet Studio workspace first.");
-  const placement=current.design?.placements.find(p=>p.name===current.focus);
+  const focus=requested??current.focus;
+  const placement=current.design?.placements.find(p=>p.name===focus);
+  if(focus&&!placement)throw Error("That piece is not in this version.");
   const source=current.design?.pieces.find(p=>p.key===placement?.piece)?.source;
   return output(JSON.stringify({
     parent_revision:current.revision, gauge:current.gauge,
-    focused_placement:current.focus,
+    focused_placement:focus,
     focused_pattern:typeof source==="string"?(await load(source)).pattern:undefined,
     ...(current.design ? {design:current.design} : {pattern:current.pattern})
   }));

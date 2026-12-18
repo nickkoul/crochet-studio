@@ -15,19 +15,55 @@ const { createLibrary, selectRevision, selectedRevision, placementRanges } = awa
 const piece = { pattern: { title: "Berry", piece: "Body" }, points: [{}, {}] };
 test.after(() => rm(directory, { force: true, recursive: true }));
 
+test("render progress ends on save and a failed render does not keep spinning", async () => {
+  const { activeJobs, withActivity } = await import("./activity.js");
+  await withActivity("Berry", async (publish) => {
+    await publish("Rendering leaves");
+    assert.deepEqual(await activeJobs(), [{ title: "Berry", step: "Rendering leaves", failed: false }]);
+  });
+  assert.deepEqual(await activeJobs(), []);
+  await assert.rejects(
+    withActivity("Leaf", async () => {
+      throw Error("bad counts");
+    }),
+    /bad counts/,
+  );
+  const [failed] = await activeJobs();
+  assert.equal(failed.failed, true);
+  assert.equal(failed.title, "Leaf");
+});
+
+test("project chat links stay separate and can be removed without editing saved designs", async () => {
+  const { linkChat, projectChat } = await import("./library.js");
+  const thread = "12345678-1234-4123-8123-123456789012";
+  await linkChat("Berry", thread);
+  assert.equal(await projectChat("Berry"), thread);
+  assert.equal(await projectChat("Fruit"), null);
+  await assert.rejects(linkChat("Berry", "codex://threads/new"), /Invalid local chat/);
+  await linkChat("Berry", "");
+  assert.equal(await projectChat("Berry"), null);
+});
+
 test("desktop MCP receives fixed-length coordinate arrays with a single item schema", async () => {
   const client = new Client({ name: "schema-check", version: "1" });
   try {
-    await client.connect(new StdioClientTransport({
-      command: process.execPath,
-      args: ["server.js"],
-      env: { ...process.env },
-    }));
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: ["server.js"],
+        env: { ...process.env },
+      }),
+    );
     const { tools } = await client.listTools();
-    const assembly = tools.find(t => t.name === "preview_assembly");
+    const assembly = tools.find((t) => t.name === "preview_assembly");
     const placement = assembly.inputSchema.properties.design.properties.placements.items.properties;
     const mark = placement.marks.items.properties;
-    for (const [schema, length] of [[placement.center, 3], [placement.rotation, 3], [mark.center, 2], [mark.size, 2]]) {
+    for (const [schema, length] of [
+      [placement.center, 3],
+      [placement.rotation, 3],
+      [mark.center, 2],
+      [mark.size, 2],
+    ]) {
       assert.equal(schema.items.type, "number");
       assert.equal(schema.minItems, length);
       assert.equal(schema.maxItems, length);

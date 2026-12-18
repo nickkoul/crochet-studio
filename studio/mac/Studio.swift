@@ -29,6 +29,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKScriptMessageHandler {
         let config = WKWebViewConfiguration()
         config.userContentController.add(self, name: "pdf")
         config.userContentController.add(self, name: "connect")
+        config.userContentController.add(self, name: "chat")
         web = WKWebView(frame: .zero, configuration: config)
         window = NSWindow(contentRect: NSRect(x:0, y:0, width:1160, height:770),
                           styleMask:[.titled,.closable,.miniaturizable,.resizable], backing:.buffered, defer:false)
@@ -68,8 +69,8 @@ final class Studio: NSObject, NSApplicationDelegate, WKScriptMessageHandler {
         DispatchQueue.main.asyncAfter(deadline:.now()+0.25) {
             self.web.evaluateJavaScript("!!document.querySelector('footer i:not(.offline)') && !!document.querySelector('.empty, .stage canvas')") { result,_ in
                 if result as? Bool == true {
-                    print("WebKit connected to the local library")
-                    NSApp.terminate(nil)
+                    self.web.evaluateJavaScript("window.webkit.messageHandlers.chat.postMessage({url:'codex://threads/new?prompt=Test'})")
+                    DispatchQueue.main.asyncAfter(deadline:.now()+2) { self.fail() }
                 } else if retries > 0 { self.check(retries-1) }
                 else { self.fail() }
             }
@@ -101,6 +102,28 @@ final class Studio: NSObject, NSApplicationDelegate, WKScriptMessageHandler {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame, message.frameInfo.request.url == address else { return }
         if message.name == "connect" { connect(); return }
+        if message.name == "chat" {
+            guard let data = message.body as? [String:String],
+                  let link = data["url"], let url = URL(string:link),
+                  url.scheme == "codex", url.host == "threads",
+                  url.path == "/new" || UUID(uuidString:String(url.path.dropFirst())) != nil else { return }
+            if smoke {
+                print("WebKit connected and passed a chat link to the Mac app")
+                NSApp.terminate(nil)
+                return
+            }
+            if let prompt = data["copy"] {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(prompt, forType:.string)
+            }
+            if !NSWorkspace.shared.open(url) {
+                let alert = NSAlert()
+                alert.messageText = "Couldn’t open the ChatGPT desktop app."
+                alert.informativeText = "Copy the prompt from Crochet Studio and paste it into ChatGPT on this Mac."
+                alert.runModal()
+            }
+            return
+        }
         guard let id = message.body as? String, UUID(uuidString:id) != nil else { return }
         let base = ProcessInfo.processInfo.environment["CROCHET_STUDIO_LIBRARY"].map { URL(fileURLWithPath:$0) } ??
             FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("Crochet Studio/revisions")

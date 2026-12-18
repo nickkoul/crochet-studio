@@ -31,7 +31,14 @@ try {
   };
   browser = await chromium.launch({ channel: "chrome" });
   const page = await browser.newPage({ viewport: { width: 1160, height: 780 } });
-  page.on("pageerror", (e) => console.error(e));
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    window.chatRequests = [];
+    window.webkit = {
+      messageHandlers: { chat: { postMessage: (value) => window.chatRequests.push(value) } },
+    };
+  });
   page.on("console", (m) => {
     if (m.type() === "error") console.error(m.text());
   });
@@ -62,12 +69,31 @@ try {
     assert.equal(structuredContent.saved, true);
     return structuredContent.revision;
   };
-  const first = await preview();
+  const saving = preview();
+  await page.getByRole("status").filter({ hasText: "Berry" }).waitFor();
+  const first = await saving;
   await page.getByText("Version 1 · Selected").waitFor();
+  await page.getByRole("status").waitFor({ state: "hidden" });
   design.placements[1].center = [-0.5, 1.2, 0];
   await preview(first);
   await page.getByText("Version 2 · Selected").waitFor();
   const click = (name) => page.getByRole("button", { name, exact: true }).click();
+  await click("Hide projects");
+  await page.locator("aside").waitFor({ state: "hidden" });
+  await click("Show projects");
+  await page.locator("aside").waitFor({ state: "visible" });
+  assert.equal(await page.locator(".project").count(), 1);
+  const stage = page.locator(".stage canvas").first();
+  const base = await stage.screenshot();
+  await click("Zoom in");
+  await page.getByText("120%", { exact: true }).waitFor();
+  assert.notDeepEqual(await stage.screenshot(), base);
+  await click("Zoom out");
+  await page.getByText("100%", { exact: true }).waitFor();
+  assert.deepEqual(await stage.screenshot(), base);
+  await click("Zoom out");
+  await click("80%");
+  assert.deepEqual(await stage.screenshot(), base);
   await click("Compare");
   await page.locator(".stage canvas").nth(1).waitFor();
   const canvas = page.locator(".stage canvas").first();
@@ -80,7 +106,22 @@ try {
   await click("Done comparing");
   await page.locator(".strip button").last().click();
   await page.getByText("Version 1 · Selected").waitFor();
+  const whole = await stage.screenshot();
+  await click("Pieces");
   await page.getByLabel("Focus on a piece").selectOption("Top");
+  assert.notDeepEqual(await stage.screenshot(), whole);
+  await click("Continue in ChatGPT ↗");
+  await click("New chat with this version ↗");
+  await click("Continue in ChatGPT ↗");
+  const thread = "12345678-1234-4123-8123-123456789012";
+  await page.getByText("Link an existing chat to this plush").click();
+  await page.getByLabel("Chat deep link").fill("codex://threads/" + thread);
+  await click("Link chat");
+  await click("Copy prompt & open linked chat ↗");
+  const [fresh, linked] = await page.evaluate(() => window.chatRequests);
+  assert.equal(linked.url, "codex://threads/" + thread);
+  assert.equal(new URL(fresh.url).searchParams.get("prompt"), linked.copy);
+  assert.ok(linked.copy.includes(first) && linked.copy.includes("Top"));
   await click("Pattern");
   assert.match(await page.locator("article").innerText(), /R1\./);
   const selection = JSON.parse((await call("get_selection")).content[0].text);
@@ -88,18 +129,29 @@ try {
   assert.equal(selection.focused_placement, "Top");
   assert.equal(selection.design.placements[1].center[0], 0.5);
   const download = page.waitForEvent("download");
-  await click("Export PDF");
+  await click("Full PDF");
   const bytes = await readFile(await (await download).path());
   assert.equal(bytes.subarray(0, 5).toString(), "%PDF-");
   await page.reload();
   await page.getByText("Version 1 · Selected").waitFor();
-  await page.waitForFunction(() => document.querySelector("select")?.value === "Top");
-  await page.locator("input.search").fill("missing");
+  await page.waitForFunction(() => document.querySelector(".tools select")?.value === "Top");
+  await page.getByLabel("Search plushes").fill("missing");
   await page.getByText("No matches").waitFor();
-  await page.locator("input.search").fill("");
+  await page.getByLabel("Search plushes").fill("");
   await preview(first);
   await page.getByText("Version 3 · Selected").waitFor();
-  console.log("Passed live assembly, compare, rotate, selection via MCP, PDF, reload, search and branch.");
+  await click("Continue in ChatGPT ↗");
+  await page.getByText("Copy prompt & open linked chat ↗").waitFor();
+  await click("Close chat options");
+  const pinned = JSON.parse(
+    (await call("get_selection", { revision_id: first, placement: "Top" })).content[0].text,
+  );
+  assert.equal(pinned.parent_revision, first);
+  assert.equal(pinned.focused_placement, "Top");
+  assert.deepEqual(errors, []);
+  console.log(
+    "Passed activity, sidebar, zoom, compare, rotation, isolated pieces, chat links, pinned version, PDF, reload, search and branch.",
+  );
 } finally {
   await browser?.close();
   await client.close();
